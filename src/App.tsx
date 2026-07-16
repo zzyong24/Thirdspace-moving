@@ -1,28 +1,29 @@
 import { useState } from "react";
-import { ping } from "./api";
-import "./App.css";
+
+import type { ProjectSummary } from "./api";
+import { HomePage } from "./pages/home/HomePage";
+import { WorkbenchShell } from "./pages/shell/WorkbenchShell";
 
 /**
- * Task Zero 占位首页：仅验证 invoke 链路（api adapter → Tauri command `ping`）。
- * 真实 IA/页面结构在 DESIGN 切片按 PAGE_SPEC 落地。
+ * App 顶层路由：轻量自研 state 路由（决策记录见 pages/shell/WorkbenchShell.tsx
+ * 文件头注释）——首页（PAGE-001）⇄ 工作台（PAGE-002），不引入 react-router。
  */
+type View =
+  | { type: "home" }
+  | { type: "workbench"; project: ProjectSummary };
+
 function App() {
-  const [pong, setPong] = useState("");
+  const [view, setView] = useState<View>({ type: "home" });
 
-  async function handlePing() {
-    setPong(await ping());
+  if (view.type === "workbench") {
+    return (
+      <WorkbenchShell
+        project={view.project}
+        onBackHome={() => setView({ type: "home" })}
+      />
+    );
   }
-
-  return (
-    <main className="container">
-      <h1>manju-studio</h1>
-      <p>Task Zero 脚手架基线。</p>
-      <button type="button" onClick={handlePing}>
-        ping
-      </button>
-      <p data-testid="pong">{pong}</p>
-    </main>
-  );
+  return <HomePage onOpened={(project) => setView({ type: "workbench", project })} />;
 }
 
 export default App;

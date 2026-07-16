@@ -1,4 +1,5 @@
 mod error;
+mod project;
 mod schema;
 
 pub use error::AppError;
@@ -13,7 +14,13 @@ fn ping() -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![ping])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            ping,
+            project::project_create,
+            project::project_open,
+            project::project_recent
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
