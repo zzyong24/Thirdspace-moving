@@ -8,3 +8,8 @@
 {"ts":"2026-07-16T14:36:12.391Z","actor":"taskctl","action":"start","task":"T-020","sha_before":"f752d18dfc50","sha_after":"77937744518d"}
 {"ts":"2026-07-16T14:55:21.333Z","actor":"taskctl","action":"complete","task":"T-005","evidence":"merge c1dbf61→main; 全量测试绿(TS14/Rust12); build/check exit0; 文档核对无契约级出入; 词表迁移建议留待 shared 归拢","sha_before":"77937744518d","sha_after":"e31a45ef9f4b"}
 {"ts":"2026-07-16T15:01:44.907Z","actor":"taskctl","action":"complete","task":"T-007","evidence":"merge d42b90f→main; cargo test 39 绿(27含24新+project 12? 实测见commit); pnpm 14 绿; 公开API清单已归档于任务报告","sha_before":"60daf11c8d22","sha_after":"2fc848b38465"}
+{"ts":"2026-07-16T15:03:50.734Z","actor":"taskctl","action":"start","task":"T-006","sha_before":"2fc848b38465","sha_after":"77c8ef450941"}
+{"ts":"2026-07-16T15:03:50.929Z","actor":"taskctl","action":"start","task":"T-008","sha_before":"77c8ef450941","sha_after":"de50c2816aa1"}
+{"ts":"2026-07-16T15:03:51.163Z","actor":"taskctl","action":"start","task":"T-009","sha_before":"de50c2816aa1","sha_after":"f4599334f282"}
+{"ts":"2026-07-16T15:04:04.028Z","actor":"taskctl","action":"start","task":"T-023","sha_before":"f4599334f282","sha_after":"af9076bbc077"}
+{"ts":"2026-07-16T15:04:04.162Z","actor":"taskctl","action":"complete","task":"T-023","evidence":"迁移完成, pnpm test 14 绿, build exit0, commit 已入 main","sha_before":"af9076bbc077","sha_after":"d4fbded51341"}
