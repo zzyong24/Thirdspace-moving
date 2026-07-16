@@ -1,0 +1,23 @@
+High-fidelity UI mockup, flat design, no device frame, no watermark.
+
+[Use case] desktop app screen mockup for an AI comic-drama production pipeline studio (漫剧制作编排控制台 manju-studio).
+[Canvas] 16:10 landscape, 1600px wide. Single screen, full-bleed, no surrounding background.
+
+[Screen] 产物墙 (IA-008): 按镜对比 take、选用与重 roll。
+[Layout] Left sidebar (200px, surface #151821): vertical pipeline nav items "剧本" "资产" "分镜" "提示词" "生成" "导出", each with a small progress badge ("已完成" green dot / "进行中" blue dot / "未开始" gray / "有告警" amber); bottom pinned item "设置". Top bar (48px): left project title "雾都新娘 · 第 3 集", right side task widget text "3 个生成中 · 累计 ¥42.80" (gold #d8b45a monospace digits) and a thin budget bar labeled "¥42.80 / ¥120.00". Far right edge: collapsed AI assistant rail (28px) with a sparkle icon. Main content area: Main area: filter bar, then per-shot rows — each row = ShotCard header on left (200px) + horizontal TakeGrid of 3 portrait 9:16 video thumbnails.
+[Components] - Filter bar: toggle chip "未选用镜 (4)", right toggle "尾帧串联模式"
+- Row 镜012: ShotCard header mono "镜012" + "中景 · 8s" + green dot; 3 takes: thumb 1 with blue border + checkmark tag "选用 ✓" + label mono "tk-0311", thumb 2 "tk-0309", thumb 3 "tk-0304"; each thumb shows line-art noir movie frame (bride in misty hall), hover play icon on thumb 2; row actions: gold button "重 roll ¥3.40", secondary "改提示词后重出"
+- Row 镜013: 2 takes + one empty slot with dashed border "生成中…" skeleton shimmer
+- Row 镜014: takes present, none selected, amber hint "未选用"
+[Data realism] Use realistic Chinese content of a misty-noir republican-era comic drama 《雾都新娘》. Take IDs mono tk-0311/tk-0309/tk-0304; reroll estimate gold "¥3.40". No lorem ipsum, no placeholder gibberish, no English UI copy.
+[State] default with data
+
+[Design system — MUST MATCH EXACTLY]
+  - Background #0d0f14; card/surface #151821; raised drawer/dialog #1c202c; borders 1px #2a2f3d
+  - Primary & selected state #4f7cff (hover #6b91ff); success #3ecf8e; warning #f5a623; danger #f0565a
+  - Money/budget color #d8b45a ONLY — every amount, estimate and budget bar uses this gold, monospace digits
+  - Text #e8eaf0 / secondary #9aa1b4 / disabled #5b6172
+  - Typography: clean CJK sans (PingFang / MiSans feel), base ~13px, section titles 16px semibold, page title 20px; shot IDs and amounts in monospace (JetBrains Mono feel)
+  - Radius: cards 10px, controls 6px; flat surfaces, hairline borders, no heavy shadows
+  - Icon family: lucide line icons — 1.5px stroke line style, ONLY this family
+[Constraints] Do not introduce new colors, icon styles, or component variants beyond the system above. No gradients, no 3D, no glassmorphism. No watermark, no annotations, no browser chrome. Dense professional tool aesthetic (DaVinci Resolve / 剪映专业版 grade), not a marketing page. All UI copy in Simplified Chinese exactly as quoted.

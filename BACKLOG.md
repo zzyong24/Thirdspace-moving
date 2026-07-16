@@ -31,7 +31,7 @@
 | T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | ✅ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
 | T-021 | ASM-001：取得朋友 4 个 skill 仓库的书面商用授权，存 docs/legal/ | ⏸️ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | **等用户微信截图**；未取得则 T-012 规则库改自研重写 |
 | T-022 | 产品整体性审计（每 ~10 片跑 product-audit，先到先跑） | 📋 | — | — | 3-5 页真数据走查，按根因立任务 |
-| T-024 | UI 视觉设计稿：按 UI_RULES 用 Stitch 生成 11 页高保真设计（核心 6 页优先），设计定稿回写 UI_RULES/PAGE_SPEC，后续切片按稿实现 | 🔨 | [UI_RULES.md](UI_RULES.md) | — | 用户反馈"UI 太差"（2026-07-16）；设计稿先行，已实现页面按稿重构 |
+| T-024 | UI 视觉设计稿：按 UI_RULES 用 Stitch 生成 11 页高保真设计（核心 6 页优先），设计定稿回写 UI_RULES/PAGE_SPEC，后续切片按稿实现 | 🔨 | [UI_RULES.md](UI_RULES.md) | — | v3.6.11 视觉收敛链：MOCK_DATA_SPEC✓→机器装配 prompt✓→gpt-image-2 出 10 模块主面 mock（后台生成中）→**人审硬门**→过审进 Stitch 还原；gate06 的 binding 结论仍有效 |
 | T-023 | shared 词表归拢：STAGE_PROGRESS_LABEL 与时间格式 util 从 pages/ 迁入 src/shared/vocabulary.ts（唯一定义处） | ✅ | [UI_RULES.md](UI_RULES.md) | — | T-005 上报；W2 开波前随 shared hoist 一并做 |
 
 > 审核列:`—` 免审(琐碎)/ `待审` / `PASS` / `CONCERNS(已处理)` / `FAIL`(评审未过,修改 spec 后重审)。改方向/架构/数据归属的任务,开工前此列须为 PASS 或 CONCERNS(已处理);`待审`/`FAIL`/裸 `CONCERNS` 标 🔨 会被 backlog-guard hook 阻断。

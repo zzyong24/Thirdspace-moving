@@ -1,0 +1,24 @@
+High-fidelity UI mockup, flat design, no device frame, no watermark.
+
+[Use case] desktop app screen mockup for an AI comic-drama production pipeline studio (漫剧制作编排控制台 manju-studio).
+[Canvas] 16:10 landscape, 1600px wide. Single screen, full-bleed, no surrounding background.
+
+[Screen] 分镜表 (IA-005): 结构化分镜的表格化管理（虚拟滚动，312 镜）。
+[Layout] Left sidebar (200px, surface #151821): vertical pipeline nav items "剧本" "资产" "分镜" "提示词" "生成" "导出", each with a small progress badge ("已完成" green dot / "进行中" blue dot / "未开始" gray / "有告警" amber); bottom pinned item "设置". Top bar (48px): left project title "雾都新娘 · 第 3 集", right side task widget text "3 个生成中 · 累计 ¥42.80" (gold #d8b45a monospace digits) and a thin budget bar labeled "¥42.80 / ¥120.00". Far right edge: collapsed AI assistant rail (28px) with a sparkle icon. Main content area: Main area: toolbar row, then a dense data table filling the area; slim batch progress bar under toolbar.
+[Components] - Toolbar: primary button "生成分镜", scope select "范围：全部章节", secondary "合规扫描", right filter "全部 312 镜 · 有告警 3"
+- Progress strip: "分镜生成中 · 第 3/5 章" with blue progress bar 60%
+- Table columns: "镜号" "景别" "时长" "转场" "主体动作" "叙事功能" "台词" "音效" "状态" "风险"
+- Rows (monospace 镜号): "镜012 | 中景 | 8s | J-Cut | 沈青梧立于人群中央，双手自然垂落 | 确立女主孤立处境 | （无） | 弦乐渐弱 | 定稿 | —" ; "镜013 | 近景 | 6s | 硬切 | 指尖收紧压住裙摆 | 埋紧张伏笔 | （无） | 布料摩擦声 | 草稿 | —" ; "镜058 | 中景 | 7s | 叠化 | 当铺柜台前递出断簪 | 交代赎身线索 | 「这簪子…能当几个钱」 | 铜铃声 | 草稿 | 中风险" (amber risk badge)
+- Row hover shows inline actions "拆分" "合并" "查看提示词"; selected row opens hint of right detail drawer edge
+[Data realism] Use realistic Chinese content of a misty-noir republican-era comic drama 《雾都新娘》. Shot rows exactly as quoted; risk badge only on 镜058. No lorem ipsum, no placeholder gibberish, no English UI copy.
+[State] default with data
+
+[Design system — MUST MATCH EXACTLY]
+  - Background #0d0f14; card/surface #151821; raised drawer/dialog #1c202c; borders 1px #2a2f3d
+  - Primary & selected state #4f7cff (hover #6b91ff); success #3ecf8e; warning #f5a623; danger #f0565a
+  - Money/budget color #d8b45a ONLY — every amount, estimate and budget bar uses this gold, monospace digits
+  - Text #e8eaf0 / secondary #9aa1b4 / disabled #5b6172
+  - Typography: clean CJK sans (PingFang / MiSans feel), base ~13px, section titles 16px semibold, page title 20px; shot IDs and amounts in monospace (JetBrains Mono feel)
+  - Radius: cards 10px, controls 6px; flat surfaces, hairline borders, no heavy shadows
+  - Icon family: lucide line icons — 1.5px stroke line style, ONLY this family
+[Constraints] Do not introduce new colors, icon styles, or component variants beyond the system above. No gradients, no 3D, no glassmorphism. No watermark, no annotations, no browser chrome. Dense professional tool aesthetic (DaVinci Resolve / 剪映专业版 grade), not a marketing page. All UI copy in Simplified Chinese exactly as quoted.
