@@ -2,3 +2,7 @@
 {"ts":"2026-07-16T13:47:19.383Z","actor":"taskctl","action":"start","task":"T-002","sha_before":"840e99801b3c","sha_after":"1cbe23876920"}
 {"ts":"2026-07-16T14:15:15.039Z","actor":"taskctl","action":"complete","task":"T-002","evidence":"gate12+15b pass; cross-family 评审 CONCERNS 全处理(SERVICE_CONTRACT.review.md); DEC-005 确认②","sha_before":"15717f146a0e","sha_after":"a9c580b5569e"}
 {"ts":"2026-07-16T14:23:04.210Z","actor":"taskctl","action":"start","task":"T-004","sha_before":"56399731cc23","sha_after":"5c7de1c2c6b1"}
+{"ts":"2026-07-16T14:36:11.978Z","actor":"taskctl","action":"complete","task":"T-004","evidence":"pnpm test/cargo test/pnpm build/cargo check 全 exit0; 红测试证明留档; commit 1df45c8; PROJECT_CONTEXT.md 就绪","sha_before":"5c7de1c2c6b1","sha_after":"4229028a6bc0"}
+{"ts":"2026-07-16T14:36:12.125Z","actor":"taskctl","action":"start","task":"T-005","sha_before":"4229028a6bc0","sha_after":"bee484b54036"}
+{"ts":"2026-07-16T14:36:12.265Z","actor":"taskctl","action":"start","task":"T-007","sha_before":"bee484b54036","sha_after":"f752d18dfc50"}
+{"ts":"2026-07-16T14:36:12.391Z","actor":"taskctl","action":"start","task":"T-020","sha_before":"f752d18dfc50","sha_after":"77937744518d"}

@@ -12,10 +12,10 @@
 | T-001 | Stage 1 PLAN：PRODUCT_SPEC 撰写 + 跨模型评审 + 用户签核（确认①） | ✅ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | PASS | 评审 PASS（4 minor 已回改，见 [review](PRODUCT_SPEC.review.md)）；待 RAT 实测 + 用户签核 |
 | T-002 | Stage 2 CONTRACT：服务契约 + 逐 FR 数据链路可行性 | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | CONCERNS(已处理) | 35 操作 + 21 行可行性全 feasible；评审 blocker/major 全回改；确认②=DEC-005 |
 | T-003 | Stage 3 DESIGN：UI_RULES + PAGE_SPEC（binding 全覆盖） | ✅ | [PAGE_SPEC.md](PAGE_SPEC.md) | — | 11 页 binding 双向 0 悬空；错误码×展示态全枚举覆盖；gate06/05 pass |
-| T-004 | S0·Task Zero：Tauri v2+React19 脚手架、cargo/vitest 双测试器绿基线、typed api adapter 骨架、ai-context schema 类型（Rust+TS 同源） | 🔨 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 首片前置（project-bootstrap） |
-| T-005 | S1·项目域：API-001/002/003 + ai-context 目录生成 + PAGE-001 首页 + PAGE-002 工作台骨架（导航/顶栏） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-001；含 E_NOT_PROJECT/E_SCHEMA_NEWER 展示态 |
+| T-004 | S0·Task Zero：Tauri v2+React19 脚手架、cargo/vitest 双测试器绿基线、typed api adapter 骨架、ai-context schema 类型（Rust+TS 同源） | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 首片前置（project-bootstrap） |
+| T-005 | S1·项目域：API-001/002/003 + ai-context 目录生成 + PAGE-001 首页 + PAGE-002 工作台骨架（导航/顶栏） | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-001；含 E_NOT_PROJECT/E_SCHEMA_NEWER 展示态 |
 | T-006 | S2·剧本域：API-004/005 + 章场树 + PAGE-003 剧本页 | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-002；200k 上限 + 编码错误展示态 |
-| T-007 | S3·LLM 适配层：OpenAI-compatible 客户端 + 结构化输出抽取-校验-重试共用封装 + logs/ 全链路日志（NFR-001） | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 契约 §3；storyboard/assets/prompts/assistant 的共同地基 |
+| T-007 | S3·LLM 适配层：OpenAI-compatible 客户端 + 结构化输出抽取-校验-重试共用封装 + logs/ 全链路日志（NFR-001） | 🔨 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 契约 §3；storyboard/assets/prompts/assistant 的共同地基 |
 | T-008 | S4·分镜切片：API-006(任务级抽象+分批上下文包)/007/008 + PAGE-005 分镜表（虚拟表格） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-003 + HARD-006；依赖 S3 |
 | T-009 | S5·资产提取：API-009/010 + PAGE-004 资产库（卡片墙/详情） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-004；依赖 S3 |
 | T-010 | S6·生成引擎核心：ProviderAdapter trait + ArkImageAdapter + SQLite 队列/intent 账本/预算护栏/断点恢复 + API-018~021/029/030/033 + PAGE-007 生成中心 + PAGE-010 设置(供应商) | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | FR-008/009 + HARD-003/004；keyring；测试用 mock provider，真通道走 T-019 |
@@ -28,7 +28,7 @@
 | T-017 | S13·设置完善与日志查看器：API-032 + PAGE-010 剩余分区 + 出网白名单 capability 锁定（契约 §6 policy 消费点） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-015 + NFR-005 |
 | T-018 | S14·第二通道 VidUAdapter：可替换性证明（capabilities 声明差异吸收） | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 附录 C3；依赖 S6 |
 | T-019 | RAT 实测：附录 C5 U1~U5（方舟试用额度/列表查询对账/轮询间隔/Vidu URL 有效期/组图一致性） | ⏸️ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | **等用户提供 API key**（唯一外部依赖）；到手即置顶执行，结论回填契约 C5 |
-| T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | 📋 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
+| T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | 🔨 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
 | T-021 | ASM-001：取得朋友 4 个 skill 仓库的书面商用授权，存 docs/legal/ | ⏸️ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | **等用户微信截图**；未取得则 T-012 规则库改自研重写 |
 | T-022 | 产品整体性审计（每 ~10 片跑 product-audit，先到先跑） | 📋 | — | — | 3-5 页真数据走查，按根因立任务 |
 
