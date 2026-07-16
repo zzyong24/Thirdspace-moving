@@ -28,7 +28,7 @@
 | T-017 | S13·设置完善与日志查看器：API-032 + PAGE-010 剩余分区 + 出网白名单 capability 锁定（契约 §6 policy 消费点） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-015 + NFR-005 |
 | T-018 | S14·第二通道 VidUAdapter：可替换性证明（capabilities 声明差异吸收） | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 附录 C3；依赖 S6 |
 | T-019 | RAT 实测：附录 C5 U1~U5（方舟试用额度/列表查询对账/轮询间隔/Vidu URL 有效期/组图一致性） | ⏸️ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | **等用户提供 API key**（唯一外部依赖）；到手即置顶执行，结论回填契约 C5 |
-| T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | 🔨 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
+| T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | ✅ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
 | T-021 | ASM-001：取得朋友 4 个 skill 仓库的书面商用授权，存 docs/legal/ | ⏸️ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | **等用户微信截图**；未取得则 T-012 规则库改自研重写 |
 | T-022 | 产品整体性审计（每 ~10 片跑 product-audit，先到先跑） | 📋 | — | — | 3-5 页真数据走查，按根因立任务 |
 | T-023 | shared 词表归拢：STAGE_PROGRESS_LABEL 与时间格式 util 从 pages/ 迁入 src/shared/vocabulary.ts（唯一定义处） | ✅ | [UI_RULES.md](UI_RULES.md) | — | T-005 上报；W2 开波前随 shared hoist 一并做 |

@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-007
+Date: 2026-07-16
+Stage: 4-build
+Type: tradeoff
+Decision: HARD-005 PoC 结论采纳：Tauri(WKWebView) 产物墙 macOS 实测 avg 60fps（1500 take、30s 滚动、asset protocol 真实路径），对 30fps 门槛 2 倍裕量——Electron 后备不触发，Tauri 路线确认。T-013 渲染策略定稿：TanStack Virtual 行虚拟(380px/overscan4) + img 封面 + hover 挂 video(同屏≤3, FIFO)。
+Rationale: poc/takes-wall/RESULT.md 三组真实测量；变体 A/B 均贴 60fps 上限。
+Pattern-Ref: none
+Asset-Ref: none
+Source: poc/takes-wall/RESULT.md (commit de63735)
+Affected Artifacts: PRODUCT_SPEC.md HARD-005 行（视为已解，Windows 验证项留存）
+Invalidates: none
+Owner: agent（经 DEC-004 授权）
+Revisit Trigger: Windows 实机/CI 验证（6 项清单在 RESULT.md）不达标时重开；C/D 加压变体在屏幕解锁环境补跑发现回归时重开
+Status: active
+```
+
+```text
 ID: DEC-006
 Date: 2026-07-16
 Stage: 4-build (Task Zero)

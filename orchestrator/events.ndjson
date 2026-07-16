@@ -13,3 +13,4 @@
 {"ts":"2026-07-16T15:03:51.163Z","actor":"taskctl","action":"start","task":"T-009","sha_before":"de50c2816aa1","sha_after":"f4599334f282"}
 {"ts":"2026-07-16T15:04:04.028Z","actor":"taskctl","action":"start","task":"T-023","sha_before":"f4599334f282","sha_after":"af9076bbc077"}
 {"ts":"2026-07-16T15:04:04.162Z","actor":"taskctl","action":"complete","task":"T-023","evidence":"迁移完成, pnpm test 14 绿, build exit0, commit 已入 main","sha_before":"af9076bbc077","sha_after":"d4fbded51341"}
+{"ts":"2026-07-16T15:09:54.241Z","actor":"taskctl","action":"complete","task":"T-020","evidence":"RESULT.md 三组实测 60fps 达标; Tauri 确认(DEC-007); Windows 6 项待验证清单留存; merge de63735→main 全量测试绿","sha_before":"d4fbded51341","sha_after":"fb2206074b42"}
