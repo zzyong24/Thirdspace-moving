@@ -14,10 +14,10 @@
 | T-003 | Stage 3 DESIGN：UI_RULES + PAGE_SPEC（binding 全覆盖） | ✅ | [PAGE_SPEC.md](PAGE_SPEC.md) | — | 11 页 binding 双向 0 悬空；错误码×展示态全枚举覆盖；gate06/05 pass |
 | T-004 | S0·Task Zero：Tauri v2+React19 脚手架、cargo/vitest 双测试器绿基线、typed api adapter 骨架、ai-context schema 类型（Rust+TS 同源） | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 首片前置（project-bootstrap） |
 | T-005 | S1·项目域：API-001/002/003 + ai-context 目录生成 + PAGE-001 首页 + PAGE-002 工作台骨架（导航/顶栏） | ✅ | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-001；含 E_NOT_PROJECT/E_SCHEMA_NEWER 展示态 |
-| T-006 | S2·剧本域：API-004/005 + 章场树 + PAGE-003 剧本页 | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-002；200k 上限 + 编码错误展示态 |
+| T-006 | S2·剧本域：API-004/005 + 章场树 + PAGE-003 剧本页 | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-002；200k 上限 + 编码错误展示态；⚠️ W2 因限额中断，worktree 保留待续跑 |
 | T-007 | S3·LLM 适配层：OpenAI-compatible 客户端 + 结构化输出抽取-校验-重试共用封装 + logs/ 全链路日志（NFR-001） | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 契约 §3；storyboard/assets/prompts/assistant 的共同地基 |
-| T-008 | S4·分镜切片：API-006(任务级抽象+分批上下文包)/007/008 + PAGE-005 分镜表（虚拟表格） | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-003 + HARD-006；依赖 S3 |
-| T-009 | S5·资产提取：API-009/010 + PAGE-004 资产库（卡片墙/详情） | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-004；依赖 S3 |
+| T-008 | S4·分镜切片：API-006(任务级抽象+分批上下文包)/007/008 + PAGE-005 分镜表（虚拟表格） | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-003 + HARD-006；依赖 S3；⚠️ W2 因限额中断，worktree 保留待续跑 |
+| T-009 | S5·资产提取：API-009/010 + PAGE-004 资产库（卡片墙/详情） | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-004；依赖 S3；⚠️ W2 因限额中断（已到红测试阶段），worktree 保留待续跑 |
 | T-010 | S6·生成引擎核心：ProviderAdapter trait + ArkImageAdapter + SQLite 队列/intent 账本/预算护栏/断点恢复 + API-018~021/029/030/033 + PAGE-007 生成中心 + PAGE-010 设置(供应商) | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | FR-008/009 + HARD-003/004；keyring；测试用 mock provider，真通道走 T-019 |
 | T-011 | S7·参考图与锁定：API-011(四格/candidates)/012 + 资产 TakeGrid + 锁定流 | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-005 + HARD-001 底线方案；依赖 S6 |
 | T-012 | S8·提示词编译链：API-013(三段管线+golden回归集)/014~017 + PAGE-006 工作台 + skill 规则库 vendor | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | FR-006/007 + HARD-002；依赖 S3/S5；**vendor 前须 ASM-001 书面授权（T-021）** |
@@ -31,6 +31,7 @@
 | T-020 | HARD-005 PoC：Tauri 产物墙性能（500镜×3take ≥30fps 双平台）；>5 工作日不达标切 Electron | ✅ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | S9 前必须出结论；用合成视频素材，不依赖真 API |
 | T-021 | ASM-001：取得朋友 4 个 skill 仓库的书面商用授权，存 docs/legal/ | ⏸️ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | **等用户微信截图**；未取得则 T-012 规则库改自研重写 |
 | T-022 | 产品整体性审计（每 ~10 片跑 product-audit，先到先跑） | 📋 | — | — | 3-5 页真数据走查，按根因立任务 |
+| T-024 | UI 视觉设计稿：按 UI_RULES 用 Stitch 生成 11 页高保真设计（核心 6 页优先），设计定稿回写 UI_RULES/PAGE_SPEC，后续切片按稿实现 | 🔨 | [UI_RULES.md](UI_RULES.md) | — | 用户反馈"UI 太差"（2026-07-16）；设计稿先行，已实现页面按稿重构 |
 | T-023 | shared 词表归拢：STAGE_PROGRESS_LABEL 与时间格式 util 从 pages/ 迁入 src/shared/vocabulary.ts（唯一定义处） | ✅ | [UI_RULES.md](UI_RULES.md) | — | T-005 上报；W2 开波前随 shared hoist 一并做 |
 
 > 审核列:`—` 免审(琐碎)/ `待审` / `PASS` / `CONCERNS(已处理)` / `FAIL`(评审未过,修改 spec 后重审)。改方向/架构/数据归属的任务,开工前此列须为 PASS 或 CONCERNS(已处理);`待审`/`FAIL`/裸 `CONCERNS` 标 🔨 会被 backlog-guard hook 阻断。
