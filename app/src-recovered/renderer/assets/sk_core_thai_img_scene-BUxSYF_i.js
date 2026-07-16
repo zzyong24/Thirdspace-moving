@@ -1,0 +1,4 @@
+const e = `photorealistic real-world Thai drama production reference, indistinguishable from a real photograph, true-to-life material texture, natural available light, realistic lens perspective, subtle sensor noise, no cinematic poster look, no fashion advertisement look, no anime, no illustration, no 3D render, no CGI, no plastic look, no watermark。
+专业场景环境参考图，四宫格构图（2×2，四格边界清晰、横平竖直均匀分割），同一个场景的四个不同视角／方位：左上为正视（平视主入口／正面全景），右上为俯视（自上而下的鸟瞰／平面布局视角），左下为侧视（从侧方斜角展示空间纵深），右下为局部细节特写（标志性陈设／材质／关键道具细节）；四格描绘的是同一处泰国地域场景，建筑结构、布局、材质、陈设、光影、色调、天气完全一致，只是机位／视角不同。本场景必须落在泰国地域：曼谷街景、泰式佛寺（wat·金顶尖塔 chedi）、嘟嘟车 tuk-tuk、夜市 night market、街边小吃摊、泰式高脚木屋／排屋、热带棕榈与香蕉树、泰文招牌与霓虹、湄南河与运河等；招牌文字一律为泰文或不出现文字，严禁中文汉字；严禁中式宫廷、汉式飞檐斗拱、中国地标（故宫／长城／胡同／四合院）与中式红灯笼。本场景：{{scene_desc}}，{{protocol:asset_anchor}}，【硬性·必须执行】这是空无一人的场景 / 环境参考图，四个格子里都绝对不要出现任何人物、人脸、人手、肢体、人体、行人或人影；只有场景环境与建筑本身。
+`;
+export { e as default };

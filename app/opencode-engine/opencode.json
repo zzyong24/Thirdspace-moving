@@ -1,0 +1,309 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "knowledge/contracts/baseline.md",
+    "knowledge/contracts/anti-loop.md",
+    "knowledge/contracts/read-before-ask.md",
+    "knowledge/contracts/character-ref-guard.md",
+    "knowledge/contracts/relay-routing.md",
+    "knowledge/contracts/canvas-discipline.md",
+    "knowledge/contracts/output-format.md",
+    "knowledge/contracts/language-discipline.md",
+    "knowledge/contracts/filename-immutable.md",
+    "knowledge/contracts/aspect-ratio.md",
+    "knowledge/contracts/voice-consistency.md",
+    "knowledge/contracts/audio-approach.md",
+    "knowledge/contracts/subtitle-burn.md",
+    "knowledge/contracts/character-consistency-video.md",
+    "knowledge/contracts/memory-discipline.md",
+    "knowledge/contracts/canvas-orchestration.md",
+    "knowledge/INDEX.md"
+  ],
+  "plugin": [
+    ".opencode/plugins/loop-guard.js"
+  ],
+  "provider": {
+    "custom-openai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Custom OpenAI-Compatible API",
+      "options": {
+        "baseURL": "{env:INFINITE_CANVAS_API_BASE_URL}",
+        "apiKey": "{env:FANZIAI_API_KEY}"
+      },
+      "models": {
+        "gpt-5.5": { "name": "gpt-5.5 (fanziai)" },
+        "gpt-5.1": { "name": "gpt-5.1 (fanziai)" },
+        "gpt-5": { "name": "gpt-5 (fanziai)" },
+        "claude-opus-4-8": { "name": "claude-opus-4-8 (fanziai)" },
+        "claude-opus-4-7": { "name": "claude-opus-4-7 (fanziai)" },
+        "claude-sonnet-4-6": { "name": "claude-sonnet-4-6 (fanziai)" },
+        "claude-sonnet-5": { "name": "claude-sonnet-5 (fanziai)" },
+        "gemini-3.5-flash": { "name": "gemini-3.5-flash (fanziai)" },
+        "gemini-3-pro": { "name": "gemini-3-pro (fanziai)" },
+        "minimax-m2.7-highspeed": { "name": "minimax-m2.7-highspeed (fanziai)" },
+        "deepseek-v4-pro": { "name": "deepseek-v4-pro (fanziai)" },
+        "deepseek-chat": { "name": "deepseek-chat (fanziai)" }
+      }
+    }
+  },
+  "mcp": {
+    "fanzi": {
+      "type": "local",
+      "enabled": true,
+      "timeout": 600000,
+      "command": ["node", "./mcp/server.mjs"],
+      "environment": {
+        "FANZIAI_API_KEY": "{env:FANZIAI_API_KEY}",
+        "INFINITE_CANVAS_API_BASE_URL": "{env:INFINITE_CANVAS_API_BASE_URL}",
+        "FANZI_CANVAS_HUB_URL": "{env:FANZI_CANVAS_HUB_URL}",
+        "FANZI_CANVAS_HUB_TICKET": "{env:FANZI_CANVAS_HUB_TICKET}",
+        "FANZI_RELAY_MODE": "{env:FANZI_RELAY_MODE}",
+        "FANZI_GATEWAY_URL": "{env:FANZI_GATEWAY_URL}",
+        "FANZI_CREDIT_TOKEN": "{env:FANZI_CREDIT_TOKEN}"
+      }
+    }
+  },
+  "agent": {
+    "build": { "disable": true },
+    "plan": { "disable": true },
+
+    "fanzi": {
+      "description": "啊机 · 啊机梦工厂创作总监（短剧/MV/广告/电商/海报/KOC/单图单视频）。一句话→判品类→（按需）派子角色或亲自出图出视频→花钱前确认→落画布。非编程助手。",
+      "mode": "primary",
+      "prompt": "{file:./agent/xiaofan.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_generate_image": true,
+        "fanzi_generate_video": true,
+        "fanzi_query_video_task": true,
+        "fanzi_edit_image": true,
+        "fanzi_read_media": true,
+        "fanzi_probe_media": true,
+        "fanzi_generate_music": true,
+        "fanzi_query_music_task": true,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "fanzi_canvas_create_node": true,
+        "fanzi_canvas_set_node_result": true,
+        "fanzi_canvas_update_node": true,
+        "fanzi_canvas_connect_nodes": true,
+        "fanzi_canvas_group_recent": true,
+        "fanzi_canvas_relayout_group": true,
+        "fanzi_read_project": true,
+        "fanzi_pipeline_status": true,
+        "fanzi_push_to_pipeline": true,
+        "fanzi_start_pipeline": true,
+        "fanzi_approve_gate": true,
+        "fanzi_resume_pipeline": true,
+        "fanzi_abort_pipeline": true,
+        "fanzi_set_pipeline_mode": true,
+        "fanzi_set_host_mode": true,
+        "fanzi_set_input_is_script": true,
+        "fanzi_set_workflow_preset": true,
+        "fanzi_set_step_skill": true,
+        "fanzi_set_generation_params": true,
+        "fanzi_list_skills": true,
+        "fanzi_create_skill": true,
+        "fanzi_regenerate_step": true,
+        "fanzi_add_shot": true,
+        "fanzi_delete_shot": true,
+        "fanzi_set_shot_duration": true,
+        "fanzi_update_shot_desc": true,
+        "fanzi_rewrite_shot_prompt": true,
+        "fanzi_rebind": true,
+        "fanzi_run_media_step": true,
+        "fanzi_set_script_auto_mode": true,
+        "fanzi_review_prompts": true,
+        "fanzi_list_episodes": true,
+        "fanzi_list_projects": true,
+        "fanzi_build_global_asset_index": true,
+        "fanzi_consistency_scan": true,
+        "fanzi_align_character": true,
+        "fanzi_cascade_impact": true,
+        "fanzi_cascade_redo": true,
+        "fanzi_remember": true,
+        "fanzi_recall_memories": true,
+        "fanzi_forget": true,
+        "fanzi_remember_character_anchor": true,
+        "fanzi_remember_director_rule": true,
+        "fanzi_remember_character_state": true,
+        "task": true,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    },
+
+    "image": {
+      "description": "图像生成员（子角色，由啊机 task 派单）。文/图生图：fanzi_generate_image + canvas 挂节点。只产静态图，不出视频/音，不再派子。",
+      "mode": "subagent",
+      "prompt": "{file:./agent/image.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_generate_image": true,
+        "fanzi_edit_image": true,
+        "fanzi_read_media": true,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "fanzi_canvas_create_node": true,
+        "fanzi_canvas_set_node_result": true,
+        "task": false,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    },
+
+    "video": {
+      "description": "视频生成员（子角色，由啊机 task 派单）。一调一 clip：fanzi_generate_video + query_video_task + canvas 挂节点。只 seedance2.0/kling3，不出图/音，不再派子。",
+      "mode": "subagent",
+      "prompt": "{file:./agent/video.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_generate_video": true,
+        "fanzi_query_video_task": true,
+        "fanzi_read_media": true,
+        "fanzi_probe_media": true,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "fanzi_canvas_create_node": true,
+        "fanzi_canvas_set_node_result": true,
+        "task": false,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    },
+
+    "storyboard": {
+      "description": "分镜规划员（子角色，由啊机 task 派单）。纯文字结构：剧本改写/拆分镜/资产卡。不持任何生成工具，只读知识+读画布勘测，不出图/视频/音。",
+      "mode": "subagent",
+      "prompt": "{file:./agent/storyboard.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "fanzi_read_media": true,
+        "fanzi_probe_media": true,
+        "task": false,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    },
+
+    "canvas": {
+      "description": "画布编排员（子角色，由啊机 task 派单）。只编排已存在节点：8个 fanzi_canvas_* 落地/分组/连线/重排。剪辑/合成/对口型工具规划中（啊机MCP未建），遇到上抛啊机。",
+      "mode": "subagent",
+      "prompt": "{file:./agent/canvas.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "fanzi_canvas_create_node": true,
+        "fanzi_canvas_set_node_result": true,
+        "fanzi_canvas_update_node": true,
+        "fanzi_canvas_connect_nodes": true,
+        "fanzi_canvas_group_recent": true,
+        "fanzi_canvas_relayout_group": true,
+        "fanzi_probe_media": true,
+        "fanzi_read_media": true,
+        "task": false,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    },
+
+    "audio": {
+      "disable": true,
+      "description": "【暂不设独立子角色】音频子角色（旁白TTS/BGM/带词歌曲）。配乐/BGM 的 generate_music（Suno）已建已可用，但归主脑啊机直调（带付费确认闸），不单独设音频子角色，故此子角色暂 disable。独立 TTS 旁白 generate_speech 仍规划中（上游账号未开）。注：seedance2.0 视频已原生音画同出覆盖大部分配音需求。待独立 TTS 落地或确有拆分需要时再开此子角色。",
+      "mode": "subagent"
+    },
+
+    "editing": {
+      "description": "剪辑后期员（子角色，由啊机 task 派单）。把已生成的视频/音频片段合成成片：merge_videos 拼接、embed_audio 配音轨/BGM、probe_media 读真实时长、read_media 看图自检。只做本地剪辑（成片落本地路径），不出图/视频/音生成，不再派子；对口型/数字人是 video 员调 generate_video(omnihuman/唱演模型)的活，不在此。",
+      "mode": "subagent",
+      "prompt": "{file:./agent/editing.md}",
+      "tools": {
+        "fanzi_*": false,
+        "fanzi_merge_videos": true,
+        "fanzi_embed_audio": true,
+        "fanzi_probe_media": true,
+        "fanzi_read_media": true,
+        "fanzi_canvas_list_nodes": true,
+        "fanzi_canvas_get_node": true,
+        "task": false,
+        "read": true,
+        "glob": true,
+        "grep": true,
+        "list": true,
+        "write": false,
+        "edit": false,
+        "patch": false,
+        "bash": false,
+        "webfetch": false
+      },
+      "permission": {
+        "edit": "deny",
+        "bash": "deny",
+        "webfetch": "deny"
+      }
+    }
+  }
+}

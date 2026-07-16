@@ -1,0 +1,11 @@
+{
+  "name": "fanzi-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal MCP server bridging opencode -> FanziAI relay (image/video generation).",
+  "bin": { "fanzi-mcp": "./server.mjs" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0"
+  }
+}

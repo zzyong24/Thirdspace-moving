@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>无限画布</title>
+    <style>
+      /* ===== 双主题变量：默认浅色，[data-theme="dark"] 切深色 ===== */
+      /* 浅色：柔和「灰白」低亮度——不用纯白，背景是明显的浅灰，文字接近黑，对比强、不刺眼 */
+      :root {
+        --bg-app: #dce0e7;
+        --bg-base: #e9ecf1;
+        --bg-subtle: #e1e5ec;
+        --bg-canvas: #d6dbe3;
+        --bg-hover: #dbe6fa;
+        --border: #c8cfda;
+        --border-strong: #b4bdca;
+        --t1: #0f131a;
+        --t2: #434c5a;
+        --t3: #6f7886;
+        --brand: #3f86ff;
+        --brand-d: #2a5fcc;
+        --brand-soft: #d6e3fb;
+        --blue-border: #b3cbf2;
+        --ok: #198a57;
+        --ok-soft: #d3edde;
+        --ok-border: #aad6bd;
+        --warn: #8a5f05;
+        --warn-soft: #eee3cc;
+        --gold-border: #d6bc80;
+        --bad: #c43f3a;
+        --bad-soft: #f2dad9;
+        --purple: #7257f0;
+        /* ★线2·AL-5/GR-1(2026-07-05):分类色独立于语义色(ok/warn/bad 是「成/警/错」,不该复用给分类)。
+           character/scene/prop/board/video 五色走 CSS 变量,浅深各一版;两个面板消费 tokens.color.category。 */
+        --cat-character: #3f86ff;
+        --cat-scene: #0e8a86;
+        --cat-prop: #b7791f;
+        --cat-board: #7257f0;
+        --cat-video: #c94a7f;
+        --canvas-dot: #c4ccd7;
+        /* 圆角/阴影/动效 token(CSS 变量;tokens.ts 与全局样式都引用,改这里全局生效) */
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 14px;
+        --radius-xl: 18px;
+        --shadow-sm: 0 1px 2px rgba(20, 30, 50, 0.05);
+        --shadow-md: 0 6px 20px rgba(20, 30, 50, 0.09);
+        --shadow-lg: 0 16px 44px rgba(20, 30, 50, 0.14);
+        --shadow-glow: 0 0 0 3px rgba(63, 134, 255, 0.22);
+        --dur-fast: 120ms;
+        --dur-base: 240ms;
+        --dur-slow: 400ms;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+        --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+        /* ===== UI-0 地基 · §5.2 新增 token(纯追加,旧值零修改;变量名加 --fz- 前缀防撞) ===== */
+        /* —— 三栏骨架 —— */
+        --fz-rail-left-w: 248px; /* 左栏默认宽 */
+        --fz-rail-left-collapsed: 48px; /* 左栏折叠宽 */
+        --fz-rail-right-w: 400px; /* 右栏默认宽 */
+        --fz-rail-right-min: 340px; /* 右栏最小宽(可拖) */
+        --fz-rail-right-max: 520px; /* 右栏最大宽(可拖) */
+        --fz-topbar-h: 48px; /* 顶条高度 */
+        /* —— 对话区(右栏啊机消息卡体系) —— */
+        --fz-chat-bubble-ai: var(--bg-subtle); /* AI 气泡底色 */
+        --fz-chat-bubble-user: var(--brand-soft); /* 用户气泡底色 */
+        --fz-chat-card-accent: color-mix(
+          in srgb,
+          var(--brand) 55%,
+          var(--border)
+        ); /* 确认卡描边(亮调) */
+        --fz-chat-card-pay: var(--warn); /* 花钱卡强调描边 */
+        /* —— 首页 hero(大输入框+品类卡悬浮) —— */
+        --fz-hero-glow: color-mix(
+          in srgb,
+          var(--brand) 20%,
+          transparent
+        ); /* hero 区柔光 */
+        --fz-card-lift: 0 16px 40px
+          color-mix(in srgb, var(--brand) 22%, transparent); /* 悬浮卡阴影(StudioHome 现行式收编) */
+
+        /* ═════ 高端设计语言增补(opencode 迁移 · 2026-06-13 · 纯追加,旧值零修改) ═════ */
+        /* 依据《opencode迁移_高端UI设计语言_20260613.md》§3.1~3.4。浅色为"安全兜底"(不追求同等精雕,保证不崩);深色在 [data-theme="dark"] 精雕。*/
+        /* —— 高端冷蓝中性灰 5 层(浅色兜底) —— */
+        --fz-bg-0: #dce0e7;
+        --fz-bg-1: #e9ecf1;
+        --fz-bg-2: #e1e5ec;
+        --fz-bg-3: #f3f5f9;
+        --fz-bg-elevated: #ffffff;
+        /* —— hairline 描边体系 —— */
+        --fz-hairline: rgba(20, 30, 50, 0.06);
+        --fz-line: rgba(20, 30, 50, 0.1);
+        --fz-line-strong: rgba(20, 30, 50, 0.16);
+        --fz-hairline-top: rgba(255, 255, 255, 0.7);
+        --fz-hairline-w: 0.5px; /* hairline 线宽:分隔用 0.5px、容器边界 1px、选中态 1.5px(§7.5 三档描边律) */
+        /* —— 品牌蓝双档 + ink + 辉光 4 级 —— */
+        --fz-brand: #3f86ff;
+        --fz-brand-bright: #2a5fcc;
+        --fz-brand-ink: #2a5fcc;
+        --fz-glow-sm: 0 1px 3px rgba(63, 134, 255, 0.14);
+        --fz-glow-md: 0 8px 24px rgba(63, 134, 255, 0.16);
+        --fz-glow-lg: 0 12px 40px rgba(63, 134, 255, 0.12);
+        --fz-glow-focus: 0 0 0 3px rgba(63, 134, 255, 0.25);
+        /* —— 玻璃(可降级) —— */
+        --fz-glass-bg: rgba(255, 255, 255, 0.7);
+        --fz-glass-blur: 14px;
+        --fz-glass-line: rgba(20, 30, 50, 0.08);
+        /* —— 文字明度阶(多一档超弱) —— */
+        --fz-tx-1: #0f131a;
+        --fz-tx-2: #434c5a;
+        --fz-tx-3: #6f7886;
+        --fz-tx-4: #9aa1ad;
+        /* —— 圆角家族增补:2xl 给 hero 大输入框(深浅共用) —— */
+        --fz-radius-2xl: 22px;
+        /* —— 字重新阶(封顶 720,废弃 800/900;西文 Inter 精确命中,中文回退最近档) —— */
+        --fz-fw-regular: 420;
+        --fz-fw-medium: 520;
+        --fz-fw-strong: 620;
+        --fz-fw-title: 720;
+        /* —— 动效:micro/slow 时长 + 高级缓动曲线 —— */
+        /* ★S1 hotfix(2026-07-04·审批C CONFIRMED ④):--fz-dur-slow 保留旧值 320ms(非 var(--dur-slow)=400ms),
+           不动 HeroStart 等 --fz-dur-slow 消费者的过渡节奏。--fz-dur-micro 仍与 --dur-fast 合流(旧 90ms 与 120ms 差异用户不敏感)。 */
+        --fz-dur-micro: var(--dur-fast);
+        --fz-dur-slow: 320ms;
+        --fz-ease-out: var(--ease-standard);
+        --fz-ease-in-out: var(--ease-standard);
+        /* —— 性能降级开关(§取舍A):性能模式置 1 → 玻璃退化实色 + 辉光弱化(低配/40GB 机器护体) —— */
+        --fz-perf-glass-blur: var(
+          --fz-glass-blur
+        ); /* 性能模式由 html[data-fz-perf="lite"] 覆盖为 0 */
+      }
+      :root[data-theme="dark"] {
+        --bg-app: #0a0a0f;
+        --bg-base: #15151d;
+        --bg-subtle: #1a1a22;
+        --bg-canvas: #0f0f15;
+        --bg-hover: #1f2937;
+        --border: #2a2a35;
+        --border-strong: #33333d;
+        --t1: #f4f5fb;
+        --t2: #aeb1bd;
+        --t3: #8c8f9b;
+        --brand: #3f86ff;
+        --brand-d: #93c5fd;
+        --brand-soft: #24324c;
+        --blue-border: #365174;
+        --ok: #9ee5ad;
+        --ok-soft: #122016;
+        --ok-border: #284b35;
+        --warn: #e6b45e;
+        --warn-soft: #2f2511;
+        --gold-border: #5d4a1f;
+        --bad: #ff9b9b;
+        --bad-soft: #3a1f1f;
+        --purple: #9d86ff;
+        /* ★线2·AL-5/GR-1(2026-07-05):分类色深色版(浅色版在浅色 :root)。饱和度略高、亮度略降,深底可读。 */
+        --cat-character: #4d8dff;
+        --cat-scene: #4fd1c5;
+        --cat-prop: #f0c987;
+        --cat-board: #9d86ff;
+        --cat-video: #ff8bb0;
+        --canvas-dot: #22222c;
+        /* 深色主题阴影更重(浅色那套在深底上看不见) */
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.42);
+        --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+        --shadow-glow: 0 0 0 3px rgba(63, 134, 255, 0.4);
+        /* ===== UI-0 地基 · §5.2 深色覆盖(纯追加,只覆盖需要差异的项;尺寸 token 浅深共用) ===== */
+        /* —— 对话区:深色下 ai 气泡用 bg-subtle 已够,描边色经 color-mix 自动跟随,无需重写;仅 chat-card-pay 在深色下让 warn 更醒目 —— */
+        --fz-chat-card-pay: var(--warn);
+        /* —— 首页 hero:深色下提高 glow 透明度让品牌蓝可见 —— */
+        --fz-hero-glow: color-mix(in srgb, var(--brand) 28%, transparent);
+        --fz-card-lift: 0 18px 44px
+          color-mix(in srgb, var(--brand) 30%, transparent);
+
+        /* ═════ 高端设计语言增补 · 深色精雕(§3.1~3.4;旧值零修改,仅覆盖需要差异的 --fz-* 新键) ═════ */
+        /* —— 冷蓝中性灰 5 层(每层 ΔL≈4%,带 4~8% 品牌蓝倾向,替代"纯灰黑"塑料观感) —— */
+        --fz-bg-0: #0b0c10;
+        --fz-bg-1: #111219;
+        --fz-bg-2: #171922;
+        --fz-bg-3: #1e212c;
+        --fz-bg-elevated: #20232e;
+        /* —— hairline 描边(深色"看不见的边界" + 顶部高光) —— */
+        --fz-hairline: rgba(255, 255, 255, 0.06);
+        --fz-line: rgba(255, 255, 255, 0.09);
+        --fz-line-strong: rgba(255, 255, 255, 0.14);
+        --fz-hairline-top: rgba(255, 255, 255, 0.08);
+        /* —— 品牌蓝双档 + ink:比旧 3f86ff 略亮、略降饱和 → 更高级 —— */
+        --fz-brand: #4d8dff;
+        --fz-brand-bright: #6ba2ff;
+        --fz-brand-ink: #aecbff;
+        /* —— 辉光 4 级(深底唯一允许的"奢侈") —— */
+        --fz-glow-sm:
+          0 0 0 1px rgba(77, 141, 255, 0.18), 0 2px 8px rgba(77, 141, 255, 0.1);
+        --fz-glow-md:
+          0 0 0 1px rgba(77, 141, 255, 0.22),
+          0 8px 28px rgba(77, 141, 255, 0.16);
+        --fz-glow-lg: 0 0 40px rgba(77, 141, 255, 0.2);
+        --fz-glow-focus: 0 0 0 3px rgba(77, 141, 255, 0.28);
+        /* —— 玻璃(深色) —— */
+        --fz-glass-bg: rgba(20, 22, 30, 0.62);
+        --fz-glass-blur: 18px;
+        --fz-glass-line: rgba(255, 255, 255, 0.1);
+        /* —— 文字明度阶(深色精雕,多一档超弱) —— */
+        --fz-tx-1: #f5f6fa;
+        --fz-tx-2: #b4b8c4;
+        --fz-tx-3: #82868f;
+        --fz-tx-4: #585c66;
+      }
+      /* ═════ 性能降级开关(§取舍A · 4):html[data-fz-perf="lite"] → 玻璃 blur 置 0(退化实色)、辉光弱化为细描边。
+         由 ui/dreamfactory 的「性能模式」开关写 data 属性触发;只影响 --fz-* 新键,旧屏零感知。 ═════ */
+      html[data-fz-perf="lite"] {
+        --fz-glass-blur: 0px;
+        --fz-glow-sm: 0 0 0 1px rgba(77, 141, 255, 0.16);
+        --fz-glow-md: 0 0 0 1px rgba(77, 141, 255, 0.2);
+        --fz-glow-lg: none;
+        --fz-glass-bg: var(--fz-bg-2);
+      }
+      :root[data-theme="dark"][data-fz-perf="lite"] {
+        --fz-glass-bg: #171922;
+      }
+      html,
+      body,
+      #root {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg-app);
+        color: var(--t1);
+        font-family:
+          -apple-system, "Segoe UI", Roboto, "PingFang SC", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      .react-flow__node {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      .react-flow__node.selected,
+      .react-flow__node:focus,
+      .react-flow__node:focus-visible {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+      .react-flow__handle {
+        transition:
+          transform 120ms ease,
+          box-shadow 120ms ease;
+      }
+      .react-flow__handle:hover {
+        transform: scale(1.35);
+        box-shadow: 0 0 0 6px rgba(63, 134, 255, 0.2);
+      }
+      .react-flow__handle-connecting,
+      .react-flow__handle-valid {
+        transform: scale(1.45);
+        box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.2);
+      }
+
+      /* ===== 全局现代化基线(零冲突地让全应用"活"起来) ===== */
+      /* 按钮:平滑过渡 + 轻 hover/按压反馈(原本全是死扁平) */
+      button {
+        transition:
+          background-color var(--dur-fast) var(--ease),
+          border-color var(--dur-fast) var(--ease),
+          box-shadow var(--dur-fast) var(--ease),
+          transform var(--dur-fast) var(--ease),
+          filter var(--dur-fast) var(--ease);
+      }
+      button:not(:disabled):hover {
+        filter: brightness(1.06);
+      }
+      button:not(:disabled):active {
+        transform: translateY(0.5px) scale(0.992);
+      }
+      /* 弹窗/菜单进场动画(供 modal/menu 用内联 animation 引用) */
+      @keyframes fz-fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes fz-pop-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes fz-slide-up {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      /* ═════ 高端微动效 keyframes(opencode 迁移 §六 · 纯追加;全部 transform/opacity,GPU 合成,40GB 机器护体) ═════ */
+      @keyframes fz-caret {
+        0%,
+        45% {
+          opacity: 1;
+        }
+        50%,
+        100% {
+          opacity: 0.25;
+        }
+      } /* §6.1 流式光标:只闪 opacity,不重排 */
+      @keyframes fz-pulse {
+        0% {
+          box-shadow: 0 0 0 0 rgba(77, 141, 255, 0.5);
+        }
+        70% {
+          box-shadow: 0 0 0 8px rgba(77, 141, 255, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(77, 141, 255, 0);
+        }
+      } /* §6.3 running 状态点脉冲环 */
+      @keyframes fz-shimmer {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(100%);
+        }
+      } /* §6.4 骨架屏高光横扫(transform,不重绘) */
+      @keyframes fz-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      } /* §W5 通用 spinner(录运镜/导出面板 loading 态用;GPU 合成) */
+      /* §六 总纲④:reduced-motion 开启 → 梦工厂子树内动画/转场退化为瞬切,功能不受影响。
+         △ 作用域只限 .fz-dreamfactory(DreamFactoryView overlay 根 class):这是 opt-in 高端新界面的沙箱,
+         绝不用通配 * 作用于整个 App——否则会逐字改动生产线老页面(StudioHome/AutoPipelinePanel/AssistantWidget/
+         ReactFlow 节点等)在 OS 开启 reduced-motion 时的运行期行为,逃出"老页面零改动"红线。 */
+      @media (prefers-reduced-motion: reduce) {
+        .fz-dreamfactory,
+        .fz-dreamfactory *,
+        .fz-dreamfactory *::before,
+        .fz-dreamfactory *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+      /* ReactFlow 控件 / 小地图换肤(原默认白底,浅/深都不贴) */
+      .react-flow__controls {
+        box-shadow: var(--shadow-md);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 1px solid var(--border);
+      }
+      .react-flow__controls-button {
+        background: var(--bg-base);
+        border-bottom: 1px solid var(--border);
+      }
+      .react-flow__controls-button:hover {
+        background: var(--bg-hover);
+      }
+      .react-flow__controls-button svg {
+        fill: var(--t2);
+      }
+      .react-flow__minimap {
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+      }
+      /* 现代细滚动条 */
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background-clip: padding-box;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--t3);
+        background-clip: padding-box;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CPAyzhTn.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BZV40eAE.css" />
+  
+    <style id="infinite-feishu-theme">
+      :root, :root[data-theme="dark"], [data-theme="dark"] {
+        --bg-app: #f5f6f7 !important;
+        --bg-base: #ffffff !important;
+        --bg-subtle: #f7f8fa !important;
+        --bg-canvas: #f3f5f8 !important;
+        --bg-hover: #f2f3f5 !important;
+        --t1: #1f2329 !important;
+        --t2: #646a73 !important;
+        --t3: #8f959e !important;
+        --border: #dee0e3 !important;
+        --border-strong: #c9cdd4 !important;
+        --brand: #3370ff !important;
+        --brand-d: #245bdb !important;
+        --brand-soft: #e8f0ff !important;
+        --blue-border: #adc6ff !important;
+        --panel: #ffffff !important;
+        --canvas-dot: #c9cdd4 !important;
+        --shadow-sm: 0 1px 2px rgba(31,35,41,.06) !important;
+        --shadow-md: 0 4px 12px rgba(31,35,41,.08) !important;
+        --shadow-lg: 0 8px 24px rgba(31,35,41,.10) !important;
+      }
+      html, body, #root {
+        background: #f5f6f7 !important;
+        color: #1f2329 !important;
+        font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+      }
+      button, input, textarea, select { font-family: inherit !important; }
+      button { box-shadow: none !important; }
+      input, textarea, select {
+        border-color: #dee0e3 !important;
+        background-color: #ffffff !important;
+      }
+      input:focus, textarea:focus, select:focus {
+        border-color: #3370ff !important;
+        outline: 2px solid rgba(51,112,255,.12) !important;
+        outline-offset: 0 !important;
+      }
+      ::selection { background: #d9e5ff; color: #1f2329; }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-thumb { background: #c9cdd4; border-radius: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      .aiji-ui-icon {
+        width: 1.12em;
+        height: 1.12em;
+        display: inline-flex;
+        flex: 0 0 auto;
+        vertical-align: -0.16em;
+        margin-right: .28em;
+        color: #4e5969;
+      }
+      .aiji-ui-icon svg { width: 100%; height: 100%; overflow: visible; }
+      button:hover .aiji-ui-icon, [role="button"]:hover .aiji-ui-icon { color: #3370ff; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      /* ★白屏兜底(2.4.9): 启动求值期(模块 eval)任何未捕获错误 → 在 #root 显示可读报错,而不是整页全白。
+         ErrorBoundary 只能兜渲染期错误,兜不住 import 链求值期 throw(本次白屏正是此类),故在此最早处挂全局钩子。 */
+      (function () {
+        function show(msg) {
+          try {
+            var r = document.getElementById("root");
+            if (r && !r.dataset.booted) {
+              r.innerHTML =
+                '<pre style="padding:16px;color:#c43f3a;white-space:pre-wrap;font:13px/1.6 -apple-system,Segoe UI,sans-serif">无限画布启动失败（请把本页截图发给开发）：\n\n' +
+                String(msg).replace(/[<&]/g, function (c) {
+                  return c === "<" ? "&lt;" : "&amp;";
+                }) +
+                "</pre>";
+            }
+          } catch (e) {
+            /* noop */
+          }
+        }
+        window.addEventListener("error", function (e) {
+          show((e && e.error && e.error.stack) || (e && e.message) || e);
+        });
+        window.addEventListener("unhandledrejection", function (e) {
+          show((e && e.reason && e.reason.stack) || (e && e.reason) || e);
+        });
+      })();
+    </script>
+  
+    <script id="aiji-svg-icon-system">
+      (() => {
+        const defs = {
+          '▷':'<path d="M6 4l13 8-13 8z"/><path class="a" d="M9 8l6 4-6 4z"/>',
+          '□':'<path d="M3.5 6.5h6l2-2h9v15h-17z"/><path class="a" d="M4 9h16"/>',
+          '•••':'<rect x="4" y="4" width="5" height="5" rx="1"/><rect x="15" y="4" width="5" height="5" rx="1"/><rect x="4" y="15" width="5" height="5" rx="1"/><rect class="a" x="15" y="15" width="5" height="5" rx="1"/>',
+          '◇':'<path d="M12 3l9 9-9 9-9-9z"/><path class="a" d="M12 7l5 5-5 5"/>',
+          '≡':'<path d="M4 4.5c3-1 5-.5 8 1.5v14c-3-2-5-2.5-8-1.5z"/><path d="M20 4.5c-3-1-5-.5-8 1.5v14c3-2 5-2.5 8-1.5z"/><path class="a" d="M15 9h3M15 13h3"/>',
+          '▥':'<path d="M4 4h16v16H4z"/><path d="M9 4v16"/><path class="a" d="M12 8h5M12 12h5"/>',
+          '⌁':'<path d="M4 10v4h4l8 4V6l-8 4z"/><path d="M8 14l1 5h3"/><path class="a" d="M19 9c1 2 1 4 0 6"/>',
+          '▣':'<rect x="3" y="4" width="18" height="16" rx="2"/><circle class="a" cx="16.5" cy="8.5" r="1.5"/><path d="M5 17l5-5 3 3 2-2 4 4"/>',
+          '◉':'<rect x="8" y="3" width="8" height="13" rx="4"/><path d="M5 12a7 7 0 0014 0M12 19v3M9 22h6"/><path class="a" d="M16 7v4"/>',
+          '⧉':'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect class="a" x="13" y="13" width="7" height="7" rx="1"/>',
+          '⊞':'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/><path class="a" d="M8 5.3l8 4.5"/>',
+          '✦':'<path d="M12 2l1.7 5.3L19 9l-5.3 1.7L12 16l-1.7-5.3L5 9l5.3-1.7z"/><path class="a" d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+          '⌘':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/><path class="a" d="M17 7l2.1-2.1"/>',
+          '◎':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path class="a" d="M12 2v4"/>',
+          '⇩':'<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/><path class="a" d="M12 3v6"/>',
+          '◷':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path class="a" d="M5.5 5.5L4 4"/>',
+          '⇄':'<path d="M4 8h14l-3-3M20 16H6l3 3"/><path class="a" d="M18 8l-3-3"/>',
+          '✎':'<path d="M4 20l4.5-1 10-10-3.5-3.5-10 10zM14 6.5l3.5 3.5"/><path class="a" d="M4 20h6"/>',
+          '☆':'<path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/><path class="a" d="M12 3v5"/>',
+          'TH':'<path d="M4 5h16M8 5v14M12 9h8M16 9v10"/><path class="a" d="M4 5h8"/>'
+        };
+        const make = (key) => {
+          const span = document.createElement('span');
+          span.className = 'aiji-ui-icon';
+          span.dataset.icon = key;
+          span.setAttribute('aria-hidden', 'true');
+          span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + defs[key] + '</svg>';
+          const accent = span.querySelectorAll('.a');
+          accent.forEach((node) => node.setAttribute('stroke', '#3370ff'));
+          return span;
+        };
+        const keys = Object.keys(defs).sort((a,b) => b.length-a.length);
+        const upgrade = (root) => {
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          const nodes = [];
+          while (walker.nextNode()) nodes.push(walker.currentNode);
+          for (const node of nodes) {
+            if (node.parentElement?.closest('.aiji-ui-icon,script,style,textarea,input')) continue;
+            const value = node.nodeValue || '';
+            let found = null;
+            for (const key of keys) if (value.includes(key)) { found = key; break; }
+            if (!found) continue;
+            const frag = document.createDocumentFragment();
+            let rest = value;
+            while (rest) {
+              let hit = null, at = rest.length;
+              for (const key of keys) { const i = rest.indexOf(key); if (i >= 0 && i < at) { at = i; hit = key; } }
+              if (!hit) { frag.append(rest); break; }
+              if (at) frag.append(rest.slice(0, at));
+              frag.append(make(hit));
+              rest = rest.slice(at + hit.length);
+            }
+            node.replaceWith(frag);
+          }
+        };
+        const start = () => {
+          upgrade(document.body);
+          new MutationObserver((items) => items.forEach((item) => item.addedNodes.forEach((n) => {
+            if (n.nodeType === 1 || n.nodeType === 11) upgrade(n);
+            else if (n.nodeType === 3 && n.parentNode) upgrade(n.parentNode);
+          }))).observe(document.body, {childList:true, subtree:true});
+        };
+        document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+      })();
+    </script>
+  </body>
+</html>

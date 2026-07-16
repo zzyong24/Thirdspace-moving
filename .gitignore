@@ -26,3 +26,12 @@ src-tauri/target/
 *.sln
 *.sw?
 .claude/worktrees/
+
+# —— app/（无限画布，DEC-011 迁入）运行时产物 ——
+app/node_modules/
+app/release/
+app/out/
+app/logs/
+app/artifacts/
+app/settings.json
+app/**/*.tmp

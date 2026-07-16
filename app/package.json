@@ -1,0 +1,82 @@
+{
+  "name": "infinite-canvas-workbench",
+  "version": "0.1.0",
+  "description": "可自定义 API 的本地无限画布 AI 工作台",
+  "author": "Infinite Canvas",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check-runtime.mjs",
+    "check:syntax": "node scripts/check-syntax.mjs",
+    "check:assets": "node scripts/verify-assets.mjs",
+    "check:recovery": "node scripts/audit-recovery-completeness.mjs",
+    "patch:independent": "node scripts/apply-independence-patches.mjs",
+    "patch:feishu-ui": "node scripts/apply-feishu-ui.mjs",
+    "configure:api": "node scripts/configure-api.mjs",
+    "generate:icon": "node scripts/generate-icon.mjs",
+    "build:main": "tsc -p tsconfig.main.json",
+    "verify": "npm run build:main && npm run check && npm run check:recovery && npm run check:syntax && npm run check:assets && npm run test:core && npm run test:ffmpeg && npm run test:api-proxy && npm run test:opencode && npm audit --audit-level=high",
+    "test:ui": "node scripts/ui-smoke.mjs",
+    "test:ui:full": "set REQUIRE_WORKBENCH=1&& node scripts/ui-smoke.mjs",
+    "test:ui:packaged": "set PACKAGED_EXE=release\\win-unpacked\\无限画布.exe&& node scripts/ui-smoke.mjs",
+    "test:core": "node --test test/*.test.mjs",
+    "test:ffmpeg": "node scripts/test-ffmpeg-integration.mjs",
+    "test:api-proxy": "node scripts/test-api-proxy-integration.mjs",
+    "test:opencode": "node scripts/test-opencode-integration.mjs",
+    "test:opencode:packaged": "set PACKAGED_EXE=release\\win-unpacked\\无限画布.exe&& node scripts/test-opencode-integration.mjs",
+    "test:package-layout": "node scripts/check-package-layout.mjs",
+    "pack:win": "npm run build:main && electron-builder --win --dir",
+    "dist:win": "npm run build:main && electron-builder --win nsis",
+    "format:electron": "prettier --write \"dist-electron/**/*.{js,cjs}\""
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "undici": "^6.27.0"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.2",
+    "sharp": "^0.34.3",
+    "typescript": "^5.9.2"
+  },
+  "build": {
+    "appId": "com.local.infinitecanvas",
+    "productName": "无限画布",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "opencode-engine", "to": "opencode-engine" },
+      { "from": "opencode-bin", "to": "opencode-bin" },
+      { "from": "node-bin", "to": "node-bin" },
+      { "from": "blender", "to": "blender" }
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": ["nsis"],
+      "artifactName": "InfiniteCanvas-${version}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "无限画布"
+    }
+  }
+}

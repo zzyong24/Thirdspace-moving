@@ -1,0 +1,33 @@
+# ── opencode-engine 专用忽略 ──────────────────────────────
+# 依赖与二进制（绝不入库；缓存请指 D 盘）
+node_modules/
+.bin/
+opencode
+opencode.cmd
+*.exe
+
+# 机密：任何 key / secret / 密码 文件一律不入库
+*.key
+*.pem
+secrets*
+serve_pw.txt
+settings.json
+settings.local.json
+.env
+.env.*
+
+# opencode 运行期产物 / 缓存（本应落 D:\fanzi-opencode-cache，但兜底忽略）
+xdg-cache/
+xdg-data/
+xdg-config/
+# .opencode/ 整目录忽略（node_modules/配置/缓存），但**放行 skill/ 子目录**——
+# 那是小梵原生技能种子(9 个 SKILL.md)，要随仓库/随包发，开箱即有。用 /* + 例外，
+# 因为带尾斜杠的 .opencode/ 无法 re-include 子目录（git 规则:父目录被排除则子文件不可恢复）。
+.opencode/*
+!.opencode/skill/
+# cp69 anti-loop 护栏:手写源码(丢了会静默关掉防重复扣费),同 skill 范式放行进库。
+# plugins/ 目录 re-include 后,loop-guard.js + __loopguard_test.mjs 都可入库;__*.mjs 测试不随包(extraResources filter 已排)。
+!.opencode/loop-guard-core.mjs
+!.opencode/plugins/
+*.log
+tmp/

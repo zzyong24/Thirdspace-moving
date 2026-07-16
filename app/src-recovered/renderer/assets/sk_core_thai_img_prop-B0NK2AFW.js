@@ -1,0 +1,3 @@
+const e = `photorealistic real-world Thai drama production reference, indistinguishable from a real photograph, true-to-life material texture, realistic metal/fabric/wood surface, small scratches, fingerprints, natural available light, realistic lens perspective, subtle sensor noise, no cinematic poster look, no fashion advertisement look, no anime, no illustration, no 3D render, no CGI, no plastic look, no readable text, no logo, no watermark。专业产品参考图，纯白色背景，画面正中只有「{{asset_name}}」这一个道具物体本身，多角度展示（正面 / 侧面 / 细节特写），符合泰国都市/校园真实生活语境的日常道具，{{appearance}}，{{protocol:asset_anchor}}，【硬性·必须执行】画面只有这一个道具物体本身；绝对不要出现任何人物、人脸、人手、手臂、肢体、人体、动作、使用场景、环境、地面、积水或背景物；纯白色干净背景。
+`;
+export { e as default };
