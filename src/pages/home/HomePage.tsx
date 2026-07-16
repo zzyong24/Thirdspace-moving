@@ -20,7 +20,7 @@ import {
   type RecentEntry,
 } from "../../api";
 import { AsyncState } from "../../shared/AsyncState";
-import { formatTimestamp } from "./format";
+import { formatTimestamp } from "../../shared/vocabulary";
 
 /** 打开/新建失败的修复指引（PAGE_SPEC：区块 ErrorState + 指引）。 */
 const ERROR_GUIDE: Record<string, string> = {

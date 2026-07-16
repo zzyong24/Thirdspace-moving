@@ -7,3 +7,4 @@
 {"ts":"2026-07-16T14:36:12.265Z","actor":"taskctl","action":"start","task":"T-007","sha_before":"bee484b54036","sha_after":"f752d18dfc50"}
 {"ts":"2026-07-16T14:36:12.391Z","actor":"taskctl","action":"start","task":"T-020","sha_before":"f752d18dfc50","sha_after":"77937744518d"}
 {"ts":"2026-07-16T14:55:21.333Z","actor":"taskctl","action":"complete","task":"T-005","evidence":"merge c1dbf61→main; 全量测试绿(TS14/Rust12); build/check exit0; 文档核对无契约级出入; 词表迁移建议留待 shared 归拢","sha_before":"77937744518d","sha_after":"e31a45ef9f4b"}
+{"ts":"2026-07-16T15:01:44.907Z","actor":"taskctl","action":"complete","task":"T-007","evidence":"merge d42b90f→main; cargo test 39 绿(27含24新+project 12? 实测见commit); pnpm 14 绿; 公开API清单已归档于任务报告","sha_before":"60daf11c8d22","sha_after":"2fc848b38465"}

@@ -15,7 +15,7 @@
 | T-004 | S0·Task Zero：Tauri v2+React19 脚手架、cargo/vitest 双测试器绿基线、typed api adapter 骨架、ai-context schema 类型（Rust+TS 同源） | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 首片前置（project-bootstrap） |
 | T-005 | S1·项目域：API-001/002/003 + ai-context 目录生成 + PAGE-001 首页 + PAGE-002 工作台骨架（导航/顶栏） | ✅ | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-001；含 E_NOT_PROJECT/E_SCHEMA_NEWER 展示态 |
 | T-006 | S2·剧本域：API-004/005 + 章场树 + PAGE-003 剧本页 | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-002；200k 上限 + 编码错误展示态 |
-| T-007 | S3·LLM 适配层：OpenAI-compatible 客户端 + 结构化输出抽取-校验-重试共用封装 + logs/ 全链路日志（NFR-001） | 🔨 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 契约 §3；storyboard/assets/prompts/assistant 的共同地基 |
+| T-007 | S3·LLM 适配层：OpenAI-compatible 客户端 + 结构化输出抽取-校验-重试共用封装 + logs/ 全链路日志（NFR-001） | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 契约 §3；storyboard/assets/prompts/assistant 的共同地基 |
 | T-008 | S4·分镜切片：API-006(任务级抽象+分批上下文包)/007/008 + PAGE-005 分镜表（虚拟表格） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-003 + HARD-006；依赖 S3 |
 | T-009 | S5·资产提取：API-009/010 + PAGE-004 资产库（卡片墙/详情） | 📋 | [PAGE_SPEC.md](PAGE_SPEC.md) | — | FR-004；依赖 S3 |
 | T-010 | S6·生成引擎核心：ProviderAdapter trait + ArkImageAdapter + SQLite 队列/intent 账本/预算护栏/断点恢复 + API-018~021/029/030/033 + PAGE-007 生成中心 + PAGE-010 设置(供应商) | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | FR-008/009 + HARD-003/004；keyring；测试用 mock provider，真通道走 T-019 |

@@ -35,20 +35,12 @@ export type StageId =
   | "export"
   | "settings";
 
-/** 完成度徽标状态（UI_RULES §2：未开始/进行中/已完成/有告警） */
-export type StageProgress = "not_started" | "in_progress" | "done" | "warning";
-
-/**
- * 完成度状态词（单一来源，测试锁定不许出现第二套）。
- * 备注：候选迁移到 src/shared/vocabulary.ts（UI_RULES §4 唯一定义处）——
- * 本切片不改 shared，先在 shell 域落地并上报扩展需求。
- */
-export const STAGE_PROGRESS_LABEL: Record<StageProgress, string> = {
-  not_started: "未开始",
-  in_progress: "进行中",
-  done: "已完成",
-  warning: "有告警",
-} as const;
+export {
+  STAGE_PROGRESS_LABEL,
+  type StageProgress,
+} from "../../shared/vocabulary";
+import { STAGE_PROGRESS_LABEL as PROGRESS_LABEL } from "../../shared/vocabulary";
+type StageProgress = import("../../shared/vocabulary").StageProgress;
 
 interface StageDef {
   id: Exclude<StageId, "settings">;
@@ -198,7 +190,7 @@ export function WorkbenchShell({ project, onBackHome }: WorkbenchShellProps) {
                       data-testid={`stage-progress-${def.id}`}
                       className={`text-[11px] ${progressColor[progress]}`}
                     >
-                      {STAGE_PROGRESS_LABEL[progress]}
+                      {PROGRESS_LABEL[progress]}
                     </span>
                   </button>
                 </li>

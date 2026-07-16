@@ -56,3 +56,26 @@ export function formatCny(amount: number): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   return `¥${safe.toFixed(2)}`;
 }
+
+/** 阶段完成度徽标（UI_RULES §2，自 T-005 shell 域迁入——唯一定义处） */
+export type StageProgress = "not_started" | "in_progress" | "done" | "warning";
+
+export const STAGE_PROGRESS_LABEL: Record<StageProgress, string> = {
+  not_started: "未开始",
+  in_progress: "进行中",
+  done: "已完成",
+  warning: "有告警",
+} as const;
+
+/** 时间展示格式（UI_RULES §4）：今天内 `HH:mm`，跨天 `MM-dd HH:mm`。自 T-005 home 域迁入。 */
+export function formatTimestamp(iso: string, now: Date = new Date()): string {
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return iso;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hm = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const sameDay =
+    t.getFullYear() === now.getFullYear() &&
+    t.getMonth() === now.getMonth() &&
+    t.getDate() === now.getDate();
+  return sameDay ? hm : `${pad(t.getMonth() + 1)}-${pad(t.getDate())} ${hm}`;
+}
