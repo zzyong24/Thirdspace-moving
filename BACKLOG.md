@@ -9,7 +9,8 @@
 
 | ID | 任务 | 状态 | 文档 | 审核 | 一句话 |
 |---|---|---|---|---|---|
-| T-001 | <任务标题> | 📋 | [<spec>](docs/...) | — | <一句话范围> |
+| T-001 | Stage 1 PLAN：PRODUCT_SPEC 撰写 + 跨模型评审 + 用户签核（确认①） | 🔨 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | PASS | 评审 PASS（4 minor 已回改，见 [review](PRODUCT_SPEC.review.md)）；待 RAT 实测 + 用户签核 |
+| T-002 | Stage 2 CONTRACT：服务契约 + 逐 FR 数据链路可行性 | 📋 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | 依赖 T-001 签核 |
 
 > 审核列:`—` 免审(琐碎)/ `待审` / `PASS` / `CONCERNS(已处理)` / `FAIL`(评审未过,修改 spec 后重审)。改方向/架构/数据归属的任务,开工前此列须为 PASS 或 CONCERNS(已处理);`待审`/`FAIL`/裸 `CONCERNS` 标 🔨 会被 backlog-guard hook 阻断。
 

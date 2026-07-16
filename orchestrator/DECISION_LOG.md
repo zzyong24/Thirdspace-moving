@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-001
+Date: 2026-07-16
+Stage: 1-plan
+Type: user-confirmation
+Decision: 产品方向七项确认：① 借鉴梵子但做自有产品设计（不照抄）；② 生成只接云 API，不做任何本地推理；③ 桌面技术栈 Tauri；④ AI 助手采用 ai-context 文件化方案（兼容外部 agent）；⑤ 商业模式 BYO-key 先行、架构预留积分网关；⑥ 首发场景国内漫剧优先，海外/带货为下一代模块；⑦ 纯单机单用户，无服务端。
+Rationale: 用户在 AskUserQuestion 中逐项选择；BYO-key+单机使 MVP 周期减半且贴合数据主权差异化。
+Pattern-Ref: none（方向级取舍，依据为用户确认与 docs/research 调研）
+Asset-Ref: none
+Source: 用户 2026-07-16 会话两轮 AskUserQuestion 回答；竞品截图分析
+Affected Artifacts: PRODUCT_SPEC.md
+Invalidates: none
+Owner: user
+Revisit Trigger: 商业假设证伪信号（beta 第 30 天检验时点，见 PRODUCT_SPEC Success signals）触发⑤重议；海外/带货模块立项触发⑥扩展
+Status: active
+```
+
+```text
 ID: DEC-000
 Date: 2026-07-16
 Stage: 1-plan

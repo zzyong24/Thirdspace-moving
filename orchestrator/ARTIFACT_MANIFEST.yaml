@@ -11,22 +11,22 @@
 
 project:
   name: "manju-studio"
-  artifact_root: "<path>"
+  artifact_root: "."
   current_stage: "1-plan"
   updated_at: "2026-07-16"
 
 stages:
   "1-plan":
-    status: "not-started"
+    status: "needs-user-confirmation"
     artifacts:
       - path: "PRODUCT_SPEC.md"
         role: "product-source-of-truth"   # 章节化:FR/NFR + flow + domain model + IA + HARD 表
     depends_on: []
     gate: "01-product-gate"               # + 跨模型 spec-review(prompts/spec-reviewer.md)
-    gate_status: "not-run"
+    gate_status: "passed"
     confirmation_required: true           # 确认① 用户签核 spec
     invalidated_by: []
-    notes: ""
+    notes: "spec-review PASS (cross-family/MiniMax, 4 minor 已回改, 见 PRODUCT_SPEC.review.md); 待 RAT(Seedance API 实测) + 用户签核"
   "2-contract":
     status: "not-started"
     artifacts:
