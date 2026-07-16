@@ -23,7 +23,7 @@ stages:
         role: "product-source-of-truth"   # 章节化:FR/NFR + flow + domain model + IA + HARD 表
     depends_on: []
     gate: "01-product-gate"               # + 跨模型 spec-review(prompts/spec-reviewer.md)
-    gate_status: "passed"
+    gate_status: "pass"
     confirmation_required: true           # 确认① 用户签核 spec
     invalidated_by: []
     notes: "确认①完成(DEC-002); spec-review PASS; RAT 延至确认②前补齐(accepted-risk, DEC-002)"
@@ -34,12 +34,12 @@ stages:
         role: "frontend-backend-contract" # 含逐 FR 数据链路可行性判定(feasible/HARD/cut)
     depends_on: ["1-plan"]
     gate: "12-service-contract-gate"      # + 15b-contract-completeness-gate(完备性,含可行性检查)
-    gate_status: "passed"
+    gate_status: "pass"
     confirmation_required: true           # 确认② = scope envelope,预授权 BUILD 自治推进
     invalidated_by: []
     notes: "确认②成立(DEC-005, 经 DEC-004 授权自决); 评审 CONCERNS 已处理(SERVICE_CONTRACT.review.md); RAT 实测项收敛为附录 C5 U1~U5, BUILD 首切片第一动作"
   "3-design":
-    status: "in-progress"
+    status: "draft"
     artifacts:
       - path: "UI_RULES.md"
         role: "canonical-design-system"
