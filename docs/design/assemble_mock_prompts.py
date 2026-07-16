@@ -73,15 +73,18 @@ PAGES = {
     data='Shot rows exactly as quoted; risk badge only on 镜058.',
     state='default with data',
     shell=True),
-  # —— IA-006 提示词工作台（PAGE-006）——
+  # —— IA-006 提示词工作台（PAGE-006 v2，DEC-008 增补密度）——
   "IA-006": dict(
-    screen='提示词工作台 (IA-006): 逐镜双通道提示词的编译/润色/审核/版本管理——产品核心页。',
-    layout='Main area: batch operation bar on top, then vertical stream of shot prompt cards (3 visible).',
-    components='''- Batch bar: primary button "一键编译", segmented control "图片 | 视频 | 双通道", template dropdown "润色模板：冷色电影感·V2", checkbox "仅未润色", secondary button "AI 审核并修正", right filter "全部 312 镜 · 有告警 3"
-- Card 1 header (ShotCard): mono "镜012" + badges "中景 · 8s · J-Cut" + green status dot; tabs "图片提示词" (active) "视频提示词"; body text: "黑白线稿电影分镜，9:16 竖版构图。场景〔沈宅正厅｜scene_reference〕内景，主体〔沈青梧｜reference〕立于人群中央，双手自然垂落，姿态克制；宾客肩影与烛光在前景轻微晃动，形成被围观的视觉夹层；焦点锁定她的面部与上半身。" — asset refs 〔沈青梧｜reference〕 rendered as blue clickable chips; footer: blue source badge "编译", version select "v3 / 共 6 版", buttons "存一版" "按模板润色" "AI 审核" "历史", bottom-right gold button "提交生成 ¥0.42"
-- Card 2: mono "镜013", amber warning strip "引用了未锁定资产〔鎏金匣〕 → 去资产库锁定", gray source badge "手改"
-- Card 3: mono "镜014", tab "视频提示词" active, body "【0-3s】固定中景轻微俯拍，〔陆沉舟｜reference〕自门口入画；【3-8s】镜头缓慢推近至半身，烛光掠过侧脸；【8-12s】J-Cut 入下一场雨声。", purple source badge "润色"''',
-    data='Prompt texts verbatim from quoted copy (MOCK_DATA_SPEC §1 镜012/013/014).',
+    screen='提示词工作台 (IA-006): 逐镜双通道提示词的编译/润色/审核/版本管理——产品核心页（信息最密屏）。',
+    layout='Main area has FOUR zones: (1) left mini shot-list rail (120px) — vertical list of shot numbers "镜011"…"镜016" each with a tiny status dot (已编译 blue/已润色 purple/告警 amber/未编译 gray), current "镜012" highlighted; (2) top two-tier toolbar; (3) central shot-card stream (3.5 cards visible, dense); (4) bottom status bar.',
+    components='''- Toolbar tier 1: segmented control "图片(逐镜) | 视频(按组)", primary button "一键编译", buttons "全部重生" "撤回", right side tag "已自动保存" + button "保存", filter "全部 312 镜 · 有告警 3"
+- Toolbar tier 2 (润色条): label "二次润色", template dropdown "冷色电影感·V2", inline text input with placeholder "如：更暗、加强动作幅度、强调沈青梧的克制感…", checkbox "只润未润色", buttons "全部润色" "AI 审核并修正"
+- Card 1: left edge 9:16 thumbnail (noir line-art frame of a bride in misty hall); header mono "镜012" + badges "中景 · 8s · J-Cut" + green dot; tabs "图片提示词"(active) "视频提示词"; asset chips row "〔沈青梧〕〔沈宅正厅〕"; body text "黑白线稿电影分镜，9:16 竖版构图。场景〔沈宅正厅｜scene_reference〕内景，主体〔沈青梧｜reference〕立于人群中央，双手自然垂落，姿态克制；宾客肩影与烛光在前景轻微晃动，形成被围观的视觉夹层；焦点锁定她的面部与上半身。" (asset refs as blue chips); footer: blue badge "编译", select "v3 / 共 6 版", buttons "存一版" "按模板润色" "AI 审核" "历史(6)" "放大", gold button "提交生成 ¥0.42"
+- Card 2: thumbnail; mono "镜013"; amber warning strip "引用了未锁定资产〔鎏金匣〕 → 去资产库锁定"; gray badge "手改"; select "v2 / 共 4 版"; same button row
+- Card 3: thumbnail; mono "镜014"; tab "视频提示词" active; body "【0-3s】固定中景轻微俯拍，〔陆沉舟｜reference〕自门口入画；【3-8s】镜头缓慢推近至半身，烛光掠过侧脸；【8-12s】J-Cut 入下一场雨声。"; purple badge "润色"; select "v3 / 共 5 版"
+- Card 4 (partially visible at bottom): mono "镜015" + badges "特写 · 4s", orange badge "审核", body starts "烛焰特写占画面下三分之一，火光在〔玄铁婚书｜asset_reference〕封皮烫金纹上游走…"
+- Bottom status bar: "312 镜 · 已编译 296 · 已润色 118 · 告警 3" left, right hint "J/K 上下镜 · Enter 放大"''',
+    data='Prompt texts verbatim from quoted copy (MOCK_DATA_SPEC §1 镜012/013/014/015); statistics "312 镜 · 已编译 296 · 已润色 118 · 告警 3".',
     state='default with data',
     shell=True),
   # —— IA-007 生成中心（PAGE-007）——

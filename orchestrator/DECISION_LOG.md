@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-008
+Date: 2026-07-16
+Stage: 3-design
+Type: user-confirmation
+Decision: mock v1 全系列（10 张）用户否决：① 风格过暗（"太暗黑了"）② 信息过简（"太简单了"）。依 v3.6.13 追溯判定：UI_RULES §1 视觉 tokens（暗色/DaVinci 对标/高密度紧凑）系 agent 未经人审自拍，视为无效，进入风格探索轮（图→tokens→图三段式）。"过简"的正解 = 回 PAGE_SPEC 补控件清单与示例数据后重装配（密度上限=spec 细致度）。竞品截图 4 张归档 docs/design/references/（功能与信息架构借鉴，非风格指定）。
+Rationale: v3.6.13 人审硬门三段式 + 模板第 -1 步（审美要人看图表态，tokens 从选中图归纳）。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话反馈 + 4 张竞品截图
+Affected Artifacts: UI_RULES.md（§1 tokens 待重写）、docs/design/mocks/*-v1.png（保留作对比基准）、PAGE_SPEC.md（PAGE-006 待增补）
+Invalidates: 3-design gate 05 结论（binding/gate06 结论不受影响）
+Owner: user
+Revisit Trigger: 风格探索轮人审①选定后，tokens 重写并出总览图走人审②
+Status: active
+```
+
+```text
 ID: DEC-007
 Date: 2026-07-16
 Stage: 4-build
