@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-011
+Date: 2026-07-16
+Stage: 迭代（无限画布）
+Type: user-confirmation
+Decision: 无限画布源码迁入本仓 app/ 子目录（rsync 排除 .git/node_modules/release/out/logs/artifacts/settings.json，556MB），作为合作迭代的工作副本。纯增量迁入，manju-studio 现有文件（脚手架代码 + orchestrator 管控 + 规划文档）一律不动、可回退。工作重心从"manju 从零搭"转为"在 app/ 迭代无限画布"。orchestrator/BACKLOG 转为管理无限画布迭代。
+Rationale: 用户"直接迁移过来 在我们这个文件夹去迭代"；子目录纯增量最安全可回退；原作者 git 历史仅 2 恢复备份 commit 无迭代价值，不保留。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话；docs/research/2026-07-16-infinite-canvas-teardown.md
+Affected Artifacts: app/（新增）、.gitignore、BACKLOG.md
+Invalidates: none（manju 产物保留为参考）
+Owner: user
+Revisit Trigger: 若结构不合意，删 app/ 重来
+Status: active
+```
+
+```text
 ID: DEC-010
 Date: 2026-07-16
 Stage: 4-build（方向转变，A 级 scope-change）

@@ -44,3 +44,26 @@
 | 任务 | 文档 |
 |---|---|
 | <已完成功能> | <spec> |
+
+---
+
+## 🎬 无限画布迭代（DEC-011，主线；任务源 = docs/research/2026-07-16-infinite-canvas-teardown.md §6）
+
+> 工作目录 = `app/`。合作定位：补它最缺的**工程化 + 4 个功能真空**，不重造它已有的成熟能力。
+
+| ID | 任务 | 状态 | 类型 | 一句话 |
+|---|---|---|---|---|
+| C-001 | **mac 跑起来**：平台适配层（缓存根/settings/ffmpeg/Blender/MoMask 探测去 Windows 硬编码）+ npm scripts 去 `set` 语法 + npm install + build/check/单测绿 + electron 启动冒烟 | 🔨 | 补功能/移植 | 合作第一步；拆解 §6 #3 |
+| C-002 | 密钥加密恢复：重启启用 safeStorage enc1: 通路（代码已在 security-guards.js:198-208） | 📋 | 修bug/安全 | 明文 sk- key 是硬伤；#4 |
+| C-003 | 主进程 TS 迁移收尾：先迁 security-guards/mcp-bridge-file/quit-flush-sync（测试已存在，零行为改动） | 📋 | 重构 | 消灭混合目录；#1 |
+| C-004 | UI 自动化回归补做：ui-smoke.mjs 扩为"建工程→加节点→保存→重载"（mac 无 Windows 截图问题） | 📋 | 工程化 | 安全网；#9 |
+| C-005 | renderer 反混淆拆包：从 235k 行 bundle 提取 provider/settings/管线为独立 TS 模块 + vite 工程 | 📋 | 重构 | 解锁一切 renderer 迭代；#2（重活） |
+| C-006 | 平台审核风险扫描（FR-014，它完全没有）：发布前敏感词+平台规则扫描，挂进管线 | 📋 | 补功能 | 差异化；#6 |
+| C-007 | 镜头多 take 管理（FR-010）：A/B 对比从临时草稿改为每镜 takes 数组+采纳/回滚 | 📋 | 补功能 | 重roll 最高频；#7 |
+| C-008 | 生成步骤级幂等防重复扣费：付费生成落请求指纹，重试先查本地 | 📋 | 修bug | 直接省钱；#8 |
+| C-009 | 真·多供应商+BYO-key（FR-009）：providers 数组 UI 从单站锁定放开 | 📋 | 补功能 | 依赖 C-005；#5 |
+| C-010 | 提示词版本历史+回滚（FR-007）：基于 pskill sha+diff 半成品补全 | 📋 | 补功能 | #11 |
+| C-011 | 拆遗留原站通道：删/改 publish:upload、update:*、登录充值 UI | 📋 | 重构 | 减攻击面/法务；#10 |
+| C-012 | sandbox 开启 + preload 能力面收敛 | 📋 | 安全 | #12 |
+
+> 第一个月路径：C-001 跑起来 → C-002 密钥 + C-003 TS 收尾 → C-004 回归护栏 → 并行 C-005 拆包 + C-006/C-007 功能差异化。
