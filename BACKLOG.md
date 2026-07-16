@@ -9,8 +9,10 @@
 
 | ID | 任务 | 状态 | 文档 | 审核 | 一句话 |
 |---|---|---|---|---|---|
-| T-001 | Stage 1 PLAN：PRODUCT_SPEC 撰写 + 跨模型评审 + 用户签核（确认①） | 🔨 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | PASS | 评审 PASS（4 minor 已回改，见 [review](PRODUCT_SPEC.review.md)）；待 RAT 实测 + 用户签核 |
-| T-002 | Stage 2 CONTRACT：服务契约 + 逐 FR 数据链路可行性 | 📋 | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | — | 依赖 T-001 签核 |
+| T-001 | Stage 1 PLAN：PRODUCT_SPEC 撰写 + 跨模型评审 + 用户签核（确认①） | ✅ | [PRODUCT_SPEC.md](PRODUCT_SPEC.md) | PASS | 评审 PASS（4 minor 已回改，见 [review](PRODUCT_SPEC.review.md)）；待 RAT 实测 + 用户签核 |
+| T-002 | Stage 2 CONTRACT：服务契约 + 逐 FR 数据链路可行性 | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | CONCERNS(已处理) | 35 操作 + 21 行可行性全 feasible；评审 blocker/major 全回改；确认②=DEC-005 |
+| T-003 | Stage 3 DESIGN：UI_RULES + PAGE_SPEC（binding 全覆盖） | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | No API no UI；错误码×展示态 1:1 清单 |
+| T-004 | Stage 4 BUILD：切片拆解 + 逐片实现（进本看板逐条展开） | 📋 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | 首动作 = 附录 C5 U1~U5 RAT 实测 + HARD-005 PoC |
 
 > 审核列:`—` 免审(琐碎)/ `待审` / `PASS` / `CONCERNS(已处理)` / `FAIL`(评审未过,修改 spec 后重审)。改方向/架构/数据归属的任务,开工前此列须为 PASS 或 CONCERNS(已处理);`待审`/`FAIL`/裸 `CONCERNS` 标 🔨 会被 backlog-guard hook 阻断。
 

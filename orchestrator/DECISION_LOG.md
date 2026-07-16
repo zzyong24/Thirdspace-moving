@@ -38,6 +38,74 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-005
+Date: 2026-07-16
+Stage: 2-contract
+Type: user-confirmation
+Decision: 确认②（scope envelope）成立：SERVICE_CONTRACT.md 定稿（35 操作契约 + 21 行逐 FR 可行性全 feasible + 供应商映射附录 C），预授权 BUILD 全部切片自治推进。首发通道 = 方舟 Seedance（视频）+ Seedream（图），第二通道 = Vidu；可灵/MiniMax 落选记录在附录 C3。
+Rationale: gate 12+15b pass；cross-family 评审 1 blocker + 2 major + 5 minor 全部回改（SERVICE_CONTRACT.review.md）；确认权限来自 DEC-004 用户授权。
+Pattern-Ref: none
+Asset-Ref: none
+Source: SERVICE_CONTRACT.review.md; DEC-004
+Affected Artifacts: SERVICE_CONTRACT.md
+Invalidates: none
+Owner: agent（经 DEC-004 授权）
+Revisit Trigger: 附录 C5 的 U1~U5 实测结果与契约假设冲突时，走 CHANGE_IMPACT 流程
+Status: active
+```
+
+```text
+ID: DEC-004
+Date: 2026-07-16
+Stage: 2-contract（及后续全部阶段）
+Type: user-confirmation
+Decision: 用户显式授权自治推进（原话："这个产品暂时不需要我来把关 你放开手脚 做好spec拆分和task拆分，全力猛攻！"）。确认②（契约 scope envelope）与确认③（发布签核）委托给 agent 按门禁自决；所有阶段门、跨模型评审、管控留痕照常执行，不因授权而降低。A 级决策（改产品方向/商业模式/砍 SCN）仍暂停等用户。
+Rationale: 用户明确要求速度优先；管控面（gates + 跨模型评审 + DECISION_LOG）保证自治推进仍可审计、可回溯。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话 /goal 指令
+Affected Artifacts: 全部后续阶段产物
+Invalidates: none
+Owner: user
+Revisit Trigger: 用户任何时候可收回；出现 A 级决策点（方向/商业/砍范围）时自动暂停回问
+Status: active
+```
+
+```text
+ID: DEC-003
+Date: 2026-07-16
+Stage: 2-contract
+Type: tradeoff
+Decision: 数据归属三分法：创作数据 = ai-context/ 文件（唯一真相）；运行态（队列/账本/日志索引）= project.db SQLite（可重建衍生态）；凭证 = OS 钥匙串。媒体产物在 media/ 按镜归档，ai-context 只存引用。
+Rationale: FR-012 外部 agent 可操作性与 NFR-005 数据主权要求文件为真相；NFR-004 队列幂等需要事务，SQLite 承担但不持有创作数据——删库不丢创作。
+Pattern-Ref: none（梵子 ai-context 形态借鉴，见 PRODUCT_SPEC 调研节）
+Asset-Ref: none
+Source: SERVICE_CONTRACT.md §0
+Affected Artifacts: SERVICE_CONTRACT.md
+Invalidates: none
+Owner: agent
+Revisit Trigger: 若出现多设备同步需求（Out of scope 翻案）需重议
+Status: active
+```
+
+```text
+ID: DEC-002
+Date: 2026-07-16
+Stage: 1-plan
+Type: user-confirmation
+Decision: 用户签核 PRODUCT_SPEC.md（确认①），原话"认可"。PRODUCT_SPEC.md 自此成为项目宪法。附带 accepted-risk：RAT（Seedance API 真实 key 全链路实测）未在签核前完成（用户未提供 key），风险显式接受。
+Rationale: spec 经 cross-family 评审 PASS 且 4 findings 已回改；RAT 缺口不改变纸面契约设计，但必须在确认②（契约签核）前补齐——契约中供应商适配层的轮询/计费/幂等设计需要实测校准。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话："认可"
+Affected Artifacts: PRODUCT_SPEC.md, orchestrator/ARTIFACT_MANIFEST.yaml
+Invalidates: none
+Owner: user
+Revisit Trigger: 确认②前 RAT 仍未完成 → 契约中受实测影响的操作（任务提交/轮询/计费）标注 unverified 并作为 BUILD 首切片的第一动作
+Status: active
+```
+
+```text
 ID: DEC-001
 Date: 2026-07-16
 Stage: 1-plan

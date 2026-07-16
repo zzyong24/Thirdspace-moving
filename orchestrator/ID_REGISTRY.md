@@ -52,6 +52,45 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 | ID | Type | Defined In | Source IDs |
 | --- | --- | --- | --- |
 | DEC-001 | decision | DECISION_LOG.md | NONE |
+| DEC-002 | decision | DECISION_LOG.md | NONE |
+| DEC-003 | decision | DECISION_LOG.md | NONE |
+| DEC-004 | decision | DECISION_LOG.md | NONE |
+| DEC-005 | decision | DECISION_LOG.md | NONE |
+| API-001 | api | SERVICE_CONTRACT.md | FR-001 |
+| API-002 | api | SERVICE_CONTRACT.md | FR-001 |
+| API-003 | api | SERVICE_CONTRACT.md | FR-001 |
+| API-004 | api | SERVICE_CONTRACT.md | FR-002 |
+| API-005 | api | SERVICE_CONTRACT.md | FR-002 |
+| API-006 | api | SERVICE_CONTRACT.md | FR-003 |
+| API-007 | api | SERVICE_CONTRACT.md | FR-003 |
+| API-008 | api | SERVICE_CONTRACT.md | FR-003 |
+| API-009 | api | SERVICE_CONTRACT.md | FR-004 |
+| API-010 | api | SERVICE_CONTRACT.md | FR-004 |
+| API-011 | api | SERVICE_CONTRACT.md | FR-005 |
+| API-012 | api | SERVICE_CONTRACT.md | FR-005 |
+| API-013 | api | SERVICE_CONTRACT.md | FR-006 |
+| API-014 | api | SERVICE_CONTRACT.md | FR-007 |
+| API-015 | api | SERVICE_CONTRACT.md | FR-007 |
+| API-016 | api | SERVICE_CONTRACT.md | FR-007 |
+| API-017 | api | SERVICE_CONTRACT.md | FR-007 |
+| API-018 | api | SERVICE_CONTRACT.md | FR-008 |
+| API-019 | api | SERVICE_CONTRACT.md | FR-008 |
+| API-020 | api | SERVICE_CONTRACT.md | FR-008 |
+| API-021 | api | SERVICE_CONTRACT.md | FR-008 |
+| API-022 | api | SERVICE_CONTRACT.md | FR-010 |
+| API-023 | api | SERVICE_CONTRACT.md | FR-010 |
+| API-024 | api | SERVICE_CONTRACT.md | FR-011 |
+| API-025 | api | SERVICE_CONTRACT.md | FR-011 |
+| API-026 | api | SERVICE_CONTRACT.md | FR-011 |
+| API-027 | api | SERVICE_CONTRACT.md | FR-013 |
+| API-028 | api | SERVICE_CONTRACT.md | FR-013 |
+| API-029 | api | SERVICE_CONTRACT.md | FR-009, FR-015 |
+| API-030 | api | SERVICE_CONTRACT.md | FR-009, FR-015 |
+| API-031 | api | SERVICE_CONTRACT.md | FR-014 |
+| API-032 | api | SERVICE_CONTRACT.md | NFR-001 |
+| API-033 | api | SERVICE_CONTRACT.md | FR-008 |
+| API-034 | api | SERVICE_CONTRACT.md | FR-012 |
+| API-035 | api | SERVICE_CONTRACT.md | FR-013 |
 | FR-001 | requirement | PRODUCT_SPEC.md | DEC-001 |
 | FR-002 | requirement | PRODUCT_SPEC.md | DEC-001 |
 | FR-003 | requirement | PRODUCT_SPEC.md | DEC-001 |
