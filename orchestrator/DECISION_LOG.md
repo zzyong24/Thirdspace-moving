@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-006
+Date: 2026-07-16
+Stage: 4-build (Task Zero)
+Type: tradeoff
+Decision: 技术栈定稿：Tauri v2 + Rust(stable, cargo workspace) 后端核心；React 19 + TypeScript + Vite + Tailwind v4 + Radix + lucide-react + TanStack(Query/Table/Virtual) 前端；pnpm 包管理；测试 = cargo test(Rust) + vitest(TS)；SQLite=rusqlite、凭证=keyring、文件监听=notify（随切片引入）。
+Rationale: DEC-001 已定 Tauri；前端库对齐 UI_RULES；双测试器满足 TDD gate；调研样本 jan(Apache-2.0) 为架构参照。
+Pattern-Ref: none
+Asset-Ref: none
+Source: PRODUCT_SPEC 调研节 + UI_RULES.md
+Affected Artifacts: 全部代码
+Invalidates: none
+Owner: agent（经 DEC-004 授权）
+Revisit Trigger: T-020 PoC 失败切 Electron 时重议壳层部分
+Status: active
+```
+
+```text
 ID: DEC-005
 Date: 2026-07-16
 Stage: 2-contract

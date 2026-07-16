@@ -56,6 +56,7 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 | DEC-003 | decision | DECISION_LOG.md | NONE |
 | DEC-004 | decision | DECISION_LOG.md | NONE |
 | DEC-005 | decision | DECISION_LOG.md | NONE |
+| DEC-006 | decision | DECISION_LOG.md | NONE |
 | API-001 | api | SERVICE_CONTRACT.md | FR-001 |
 | API-002 | api | SERVICE_CONTRACT.md | FR-001 |
 | API-003 | api | SERVICE_CONTRACT.md | FR-001 |

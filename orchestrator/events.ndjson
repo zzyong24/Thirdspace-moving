@@ -1,3 +1,4 @@
 {"ts":"2026-07-16T13:47:19.259Z","actor":"taskctl","action":"complete","task":"T-001","evidence":"PRODUCT_SPEC.md 评审 PASS(PRODUCT_SPEC.review.md) + 用户签核确认①(2026-07-16 会话原话:认可) + reconcile 绿","sha_before":"2bc0958594bd","sha_after":"840e99801b3c"}
 {"ts":"2026-07-16T13:47:19.383Z","actor":"taskctl","action":"start","task":"T-002","sha_before":"840e99801b3c","sha_after":"1cbe23876920"}
 {"ts":"2026-07-16T14:15:15.039Z","actor":"taskctl","action":"complete","task":"T-002","evidence":"gate12+15b pass; cross-family 评审 CONCERNS 全处理(SERVICE_CONTRACT.review.md); DEC-005 确认②","sha_before":"15717f146a0e","sha_after":"a9c580b5569e"}
+{"ts":"2026-07-16T14:23:04.210Z","actor":"taskctl","action":"start","task":"T-004","sha_before":"56399731cc23","sha_after":"5c7de1c2c6b1"}
