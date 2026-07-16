@@ -150,6 +150,17 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 | PKG-002 | pkg | PRODUCT_SPEC.md | HARD-002, HARD-006 |
 | PKG-003 | pkg | PRODUCT_SPEC.md | HARD-003, HARD-004 |
 | PKG-004 | pkg | PRODUCT_SPEC.md | HARD-005 |
+| PAGE-001 | page | PAGE_SPEC.md | IA-001 |
+| PAGE-002 | page | PAGE_SPEC.md | IA-002 |
+| PAGE-003 | page | PAGE_SPEC.md | IA-003 |
+| PAGE-004 | page | PAGE_SPEC.md | IA-004 |
+| PAGE-005 | page | PAGE_SPEC.md | IA-005 |
+| PAGE-006 | page | PAGE_SPEC.md | IA-006 |
+| PAGE-007 | page | PAGE_SPEC.md | IA-007 |
+| PAGE-008 | page | PAGE_SPEC.md | IA-008 |
+| PAGE-009 | page | PAGE_SPEC.md | IA-009 |
+| PAGE-010 | page | PAGE_SPEC.md | IA-010 |
+| PAGE-011 | page | PAGE_SPEC.md | IA-011 |
 | ASM-001 | assumption | PRODUCT_SPEC.md | NONE |
 | ASM-002 | assumption | PRODUCT_SPEC.md | NONE |
 | ASM-003 | assumption | PRODUCT_SPEC.md | NONE |
