@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-009
+Date: 2026-07-16
+Stage: 3-design
+Type: user-confirmation
+Decision: 沿用 house style（templates/HOUSE_STYLE.md「白底紫魂的数据工作台」，v3.6.15 默认确认制）重写 UI_RULES tokens。项目级覆写两处：① 新增 --cost #b45309 花费专用琥珀色（house style 无此角色，本产品金额是一等公民）；② 等宽场景用 tabular-nums 而非独立 mono 字体（守单字体纪律）。跳过 3-5 张候选探索，直进第 0 步总览图 = 人审②。
+Rationale: 用户指示"按 v3.6.15 继续往后推进 ui 重新生成"；house style 为用户已预审的品牌默认，探索轮降级为确认制。
+Pattern-Ref: HOUSE_STYLE.md
+Asset-Ref: none
+Source: 用户 2026-07-16 会话；templates/HOUSE_STYLE.md
+Affected Artifacts: UI_RULES.md（重写）、docs/design/assemble_mock_prompts.py（Design system 段换血）
+Invalidates: docs/design/mocks/*-v1.png（正式作废，仅存档对比）
+Owner: user
+Revisit Trigger: 总览图人审②否决 → 回退到 3-5 候选探索制
+Status: active
+```
+
+```text
 ID: DEC-008
 Date: 2026-07-16
 Stage: 3-design

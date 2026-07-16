@@ -16,23 +16,29 @@ HEADER = """High-fidelity UI mockup, flat design, no device frame, no watermark.
 [Canvas] 16:10 landscape, 1600px wide. Single screen, full-bleed, no surrounding background."""
 
 # UI_RULES §2 布局骨架（除 IA-001 外所有页共用；文案取自 PAGE_SPEC/MOCK_DATA_SPEC）
-SHELL = """Left sidebar (200px, surface #151821): vertical pipeline nav items "剧本" "资产" "分镜" "提示词" "生成" "导出", each with a small progress badge ("已完成" green dot / "进行中" blue dot / "未开始" gray / "有告警" amber); bottom pinned item "设置". Top bar (48px): left project title "雾都新娘 · 第 3 集", right side task widget text "3 个生成中 · 累计 ¥42.80" (gold #d8b45a monospace digits) and a thin budget bar labeled "¥42.80 / ¥120.00". Far right edge: collapsed AI assistant rail (28px) with a sparkle icon."""
+SHELL = """Left sidebar (224px, white surface #ffffff with 1px right border #e6e8f0): vertical pipeline nav items "剧本" "资产" "分镜" "提示词" "生成" "导出", each with a small soft-background progress badge ("已完成" green on #ecfdf3 / "进行中" purple on #f2efff / "未开始" gray / "有告警" amber on #fffaeb); bottom pinned item "设置". Header (72px, white): left project title "雾都新娘 · 第 3 集" (18px semibold), right side task widget text "3 个生成中 · 累计 ¥42.80" (amber #b45309 tabular digits) and a thin budget bar labeled "¥42.80 / ¥120.00". Far right edge: collapsed AI assistant rail (28px) with a sparkle icon."""
 
 DESIGN_SYSTEM = """[Design system — MUST MATCH EXACTLY]
-  - Background #0d0f14; card/surface #151821; raised drawer/dialog #1c202c; borders 1px #2a2f3d
-  - Primary & selected state #4f7cff (hover #6b91ff); success #3ecf8e; warning #f5a623; danger #f0565a
-  - Money/budget color #d8b45a ONLY — every amount, estimate and budget bar uses this gold, monospace digits
-  - Text #e8eaf0 / secondary #9aa1b4 / disabled #5b6172
-  - Typography: clean CJK sans (PingFang / MiSans feel), base ~13px, section titles 16px semibold, page title 20px; shot IDs and amounts in monospace (JetBrains Mono feel)
-  - Radius: cards 10px, controls 6px; flat surfaces, hairline borders, no heavy shadows
-  - Icon family: lucide line icons — 1.5px stroke line style, ONLY this family
-[Constraints] Do not introduce new colors, icon styles, or component variants beyond the system above. No gradients, no 3D, no glassmorphism. No watermark, no annotations, no browser chrome. Dense professional tool aesthetic (DaVinci Resolve / 剪映专业版 grade), not a marketing page. All UI copy in Simplified Chinese exactly as quoted."""
+  - Background #f8f9fc; surface #ffffff; brand purple #6d4aff (accents/primary buttons/selected states ONLY —
+    large areas stay white/gray); brand-soft #f2efff for selected/highlight backgrounds
+  - Status badges: dark text on same-hue soft background (success #12b76a on #ecfdf3, warning #f79009 on #fffaeb,
+    danger #f04438 on #fef3f2, info #2e90fa on #eff8ff), never large color blocks
+  - Money/budget color: amber #b45309 on soft #fffbeb ONLY for all amounts/estimates/budget bars, tabular numbers
+  - Text #171a25 / secondary #667085 / tertiary #98a2b3
+  - Typography: Noto Sans SC feel, base 14px with dense 12-13px small text, tabular numbers for IDs and amounts
+  - Radius: controls 8px, cards 12px, panels 16px; borders 1px #e6e8f0, near-invisible shadows —
+    hierarchy via borders and background difference, not drop shadows
+  - Layout: left sidebar 224px, header 72px, page padding 24px, section gap 20px, card gap 16px
+  - Icon family: lucide thin 1.5px monochrome line icons — ONLY this family
+[Constraints] Overall: restrained purple-accented data workbench on LIGHT background, compact density, honest states.
+Do not introduce new colors, icon styles, or component variants beyond the system above. No gradients, no 3D,
+no glassmorphism, no dark theme. No watermark, no annotations, no browser chrome. All UI copy in Simplified Chinese exactly as quoted."""
 
 PAGES = {
   # —— IA-001 首页（PAGE-001：无工作台骨架）——
   "IA-001": dict(
     screen='项目首页 (IA-001): 项目入口——最近项目卡片墙 + 新建/打开。',
-    layout='Centered content column (max 1200px) on full dark background. Top: app wordmark "manju-studio" small, page title "我的项目". Below: action row, then recent-projects card grid (3 columns).',
+    layout='Centered content column (max 1200px) on light canvas background. Top: app wordmark "manju-studio" small, page title "我的项目". Below: action row, then recent-projects card grid (3 columns).',
     components='''- Action row: primary button "新建项目", secondary button "打开项目", dropdown "模板：无模板"
 - Recent project cards: card 1 title "雾都新娘 · 第 3 集" meta "剧本 11,842 字 · 312 镜 · 最后打开 14:23"; card 2 title "雾都新娘 · 第 2 集" meta "07-12 21:07"; card 3 title "雾都新娘 · 第 1 集" with amber tag "路径不存在"
 - Each card shows tiny stage-progress dots row (剧本/资产/分镜/提示词/生成/导出)''',

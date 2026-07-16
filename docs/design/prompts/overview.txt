@@ -1,0 +1,28 @@
+High-fidelity UI design overview sheet (presentation poster), flat design, no device frames, no watermark.
+
+[Use case] UI design overview sheet for an AI comic-drama production pipeline studio (漫剧制作编排控制台) — title "manju-studio UI 设计稿" top-left with a small purple logo mark, subtitle "剧本 → 资产 → 分镜 → 提示词 → 生成 → 导出，一站式漫剧编排控制台" beneath.
+[Canvas] 4:3 landscape, light neutral background (#F7F7FA), 10 desktop screens arranged in a 4-column grid (3 rows: 4+4+2), generous spacing, each screen labeled above in small gray text. All screens share the SAME app shell: left sidebar 224px pipeline nav (剧本/资产/分镜/提示词/生成/导出 + 设置), 72px header with project title "雾都新娘 · 第 3 集" and amber cost text "累计 ¥42.80".
+
+[Screens]
+1. label "项目首页": recent project cards "雾都新娘 · 第 3 集" etc, primary button "新建项目"
+2. label "剧本": left chapter tree "第一章 雾夜归人"…, script editor, stats "11,842 字 · 5 章 14 场", CTA "生成分镜"
+3. label "资产库": tabs "角色(5) 场景(6) 道具(3)", asset cards "沈青梧 已锁定 · 引用 47 镜", right drawer with 2x2 four-grid character reference board and buttons "锁定此版" "生成参考图 ¥0.88"
+4. label "分镜表": dense table columns "镜号 景别 时长 转场 主体动作 叙事功能 台词 音效 状态 风险", rows 镜012/镜013/镜058 (镜058 amber "中风险"), toolbar "生成分镜" + progress "第 3/5 章"
+5. label "提示词工作台": left mini shot rail, two-tier toolbar "图片(逐镜)|视频(按组)" "一键编译" "全部重生" + 润色条 "冷色电影感·V2" "全部润色" "AI 审核并修正", shot prompt cards 镜012/镜013 with source badges "编译/手改" and gold "提交生成 ¥0.42", bottom bar "312 镜 · 已编译 296 · 已润色 118 · 告警 3"
+6. label "生成中心": budget bar "已花 ¥42.80 + 运行中预估 ¥6.40 / 上限 ¥120.00", task table rows "T-0192 生成中 / T-0188 已完成 ¥0.25 / T-0186 失败 · 内容审核拒绝 重试", buttons "暂停 恢复 取消批次"
+7. label "产物墙": per-shot rows of 9:16 vertical video take thumbnails (3 per shot, noir line-art frames), selected take purple border + "选用 ✓", amber button "重 roll ¥3.40"
+8. label "导出": warning "选用完整性检查：4 镜未选用" + "去补选", checkboxes "视频(312) 图片(96) SRT 字幕 分镜表.csv", primary "导出素材包", right 9:16 rough-cut player "粗拼预览"
+9. label "设置": provider rows "方舟-主账号 ark-****-8f2a 校验 ✓" "Vidu-备用", banner "开通 Seedance 2.0 需方舟账户余额 > ¥200", defaults table "视频生成 → Seedance 2.0"
+10. label "AI 助手": right panel expanded with chat bubbles "统一全片画面风格为冷蓝电影感", ConfirmDiff card "变更确认 (3)" with checkbox rows and buttons "应用选中 忽略", quick chips "分析剧本风格 挑出过审风险镜头"
+
+[Data realism] Realistic Chinese content of a misty-noir republican-era comic drama 《雾都新娘》; all quoted UI copy verbatim; no lorem ipsum, no English UI copy.
+
+[Design system — MUST MATCH EXACTLY]
+  - Background #f8f9fc; surface #ffffff; brand purple #6d4aff (accents/primary buttons/selected states ONLY — large areas stay white/gray); brand-soft #f2efff for selected/highlight backgrounds
+  - Status badges: dark text on same-hue soft background (success #12b76a on #ecfdf3, warning #f79009 on #fffaeb, danger #f04438 on #fef3f2, info #2e90fa on #eff8ff), never large color blocks
+  - Money/budget color: amber #b45309 on soft #fffbeb ONLY for all amounts, tabular numbers
+  - Text #171a25 / secondary #667085 / tertiary #98a2b3
+  - Typography: Noto Sans SC feel, base 14px with dense 12-13px small text
+  - Radius: controls 8px, cards 12px, panels 16px; borders 1px #e6e8f0, near-invisible shadows
+  - Icon family: lucide thin 1.5px monochrome line icons — ONLY this family
+[Constraints] All 10 screens share ONE consistent style/palette/icon family — restrained purple-accented data workbench on LIGHT background, compact density, honest states. No gradients, no 3D, no glassmorphism, no dark theme, no watermark, no device photos.
