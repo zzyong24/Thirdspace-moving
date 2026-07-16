@@ -3,7 +3,11 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
-const ffmpeg = path.join(root, 'node_modules/ffmpeg-static/ffmpeg.exe');
+// ffmpeg-static 按平台导出不同二进制名：Windows 为 ffmpeg.exe，mac/linux 为 ffmpeg（无扩展名）。
+const ffmpegRel = process.platform === 'win32'
+  ? 'node_modules/ffmpeg-static/ffmpeg.exe'
+  : 'node_modules/ffmpeg-static/ffmpeg';
+const ffmpeg = path.join(root, ffmpegRel);
 const outputDir = path.join(root, 'artifacts/ffmpeg-integration');
 fs.mkdirSync(outputDir, { recursive: true });
 

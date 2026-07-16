@@ -14,8 +14,21 @@ if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) {
   process.exit(1);
 }
 
-const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-const userData = path.join(appData, 'infinite-canvas-workbench');
+// 跨平台还原 Electron app.getPath('userData') 的落点（本脚本在 Electron 外运行，需手算与 App 一致的目录）：
+//   win32  → %APPDATA%/<appName>
+//   darwin → ~/Library/Application Support/<appName>
+//   linux  → $XDG_CONFIG_HOME|~/.config/<appName>
+function electronUserData(appName) {
+  if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    return path.join(appData, appName);
+  }
+  if (process.platform === 'darwin') {
+    return path.join(os.homedir(), 'Library', 'Application Support', appName);
+  }
+  return path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), appName);
+}
+const userData = electronUserData('infinite-canvas-workbench');
 const settingsPath = path.join(userData, 'settings.json');
 fs.mkdirSync(userData, { recursive: true });
 

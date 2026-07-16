@@ -9,7 +9,10 @@ const required = [
   'dist-electron/preload.cjs',
   'dist-electron/settings-store.js',
   'dist-electron/project-paths.js',
-  'node_modules/ffmpeg-static/ffmpeg.exe',
+  // ffmpeg-static 按平台导出不同二进制名：Windows 为 ffmpeg.exe，mac/linux 为 ffmpeg（无扩展名）。
+  process.platform === 'win32'
+    ? 'node_modules/ffmpeg-static/ffmpeg.exe'
+    : 'node_modules/ffmpeg-static/ffmpeg',
   'opencode-engine/mcp/server.mjs'
 ];
 

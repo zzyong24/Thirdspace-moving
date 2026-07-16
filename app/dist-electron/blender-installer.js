@@ -37,7 +37,7 @@ export function buildBlenderDownloadUrl(override) {
 export function buildBlenderTempZipPath(tmpDir) {
     if (!tmpDir || typeof tmpDir !== 'string')
         throw new Error('tmpDir 必填');
-    return path.join(tmpDir, 'fanzi-blender-download', `${BLENDER_EXTRACTED_DIRNAME}.zip`);
+    return path.win32.join(tmpDir, 'fanzi-blender-download', `${BLENDER_EXTRACTED_DIRNAME}.zip`);
 }
 /** 组装解压根路径(=D:\Blender\,tar.exe -C 用)。 */
 export function buildBlenderExtractRoot() {
@@ -48,7 +48,7 @@ export function buildBlenderExtractRoot() {
  * blender-bridge.ts 探测按 D:\Blender\blender-*\blender.exe 版本号最大匹配,一装即被发现。
  */
 export function buildBlenderInstalledExePath() {
-    return path.join(BLENDER_ROOT, BLENDER_EXTRACTED_DIRNAME, 'blender.exe');
+    return path.win32.join(BLENDER_ROOT, BLENDER_EXTRACTED_DIRNAME, 'blender.exe');
 }
 /**
  * 失败清理清单——「下载中失败」清临时 zip 目录;「解压中失败」多清一份未完成的
@@ -60,11 +60,11 @@ export function buildBlenderInstalledExePath() {
 export function buildFailureCleanupTargets(tmpDir, phase) {
     const targets = [];
     // 临时 zip 目录:任一失败阶段都清(下载完成后再清也无害,extract 失败尤其要清)
-    const zipDir = path.dirname(buildBlenderTempZipPath(tmpDir));
+    const zipDir = path.win32.dirname(buildBlenderTempZipPath(tmpDir));
     targets.push(zipDir);
     // 解压中失败 → 多清半截解压目录,防 blender-bridge 探测把它当"已装"
     if (phase === 'extract') {
-        targets.push(path.join(BLENDER_ROOT, BLENDER_EXTRACTED_DIRNAME));
+        targets.push(path.win32.join(BLENDER_ROOT, BLENDER_EXTRACTED_DIRNAME));
     }
     return targets;
 }

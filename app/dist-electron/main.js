@@ -533,6 +533,19 @@ async function doHttpRequest(req) {
 function userDataDir() {
     return app.getPath('userData');
 }
+// 跨平台缓存/产物根：FANZI_CACHE_ROOT 优先；Windows 缺省仍走 D 盘（不落 C 盘铁律），
+//   非 Windows（mac/linux）无 D 盘概念，落 userData 下同名子目录，拿不到再兜底系统 temp。
+function defaultCacheRoot() {
+    if (process.env.FANZI_CACHE_ROOT)
+        return process.env.FANZI_CACHE_ROOT;
+    if (process.platform === 'win32')
+        return 'D:/fanzi-opencode-cache';
+    try {
+        return path.join(app.getPath('userData'), 'fanzi-opencode-cache');
+    }
+    catch { /* 早于 ready → 兜底 temp */ }
+    return path.join(os.tmpdir(), 'fanzi-opencode-cache');
+}
 async function ensureDir(p) {
     await fs.mkdir(p, { recursive: true });
 }
@@ -717,7 +730,7 @@ function fixedAllowedRoots() {
         push(os.tmpdir());
     }
     catch { /* 忽略 */ }
-    push(process.env.FANZI_CACHE_ROOT || 'D:/fanzi-opencode-cache'); // dream-assets / prompt-skills / opencode 缓存
+    push(defaultCacheRoot()); // dream-assets / prompt-skills / opencode 缓存（跨平台缺省）
     try {
         push(path.join(app.getPath('userData'), 'opencode-cache'));
     }
@@ -2014,7 +2027,7 @@ function registerIpcHandlers() {
     // ★全流程skill化·阶段D「内置skill落盘可改」:把管线提示词 skill(.md)释放到 D 盘可写目录,运行时优先读用户目录版
     //   (改完重启即生效),版本升级只补新增/不覆盖用户改过的篇。不存 C 盘(走 FANZI_CACHE_ROOT)。安全:rel 只许
     //   tpl|core|asset/<字母数字下划线>.md,resolve 后锁定根内,杜绝路径穿越。
-    const promptSkillRoot = () => path.join(process.env.FANZI_CACHE_ROOT || 'D:/fanzi-opencode-cache', 'prompt-skills');
+    const promptSkillRoot = () => path.join(defaultCacheRoot(), 'prompt-skills');
     const safePromptSkillRel = (rel) => {
         if (typeof rel !== 'string')
             return null;
@@ -2184,7 +2197,7 @@ function registerIpcHandlers() {
         try {
             if (typeof url !== 'string' || !/^https?:\/\//i.test(url))
                 return { ok: false };
-            const root = process.env.FANZI_CACHE_ROOT || 'D:/fanzi-opencode-cache';
+            const root = defaultCacheRoot();
             const dir = path.join(root, 'dream-assets');
             await fs.mkdir(dir, { recursive: true });
             // 扩展名:优先 url 路径末段;无则按 kind 兜底(很多中转站 url 不带扩展名)。

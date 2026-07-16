@@ -266,6 +266,18 @@ function warnIfNoProviderConfig(cwd) {
 function cacheRoot() {
     if (process.env.FANZI_CACHE_ROOT)
         return process.env.FANZI_CACHE_ROOT;
+    // 跨平台:非 Windows(mac/linux)无 D 盘概念,直接落 userData 子目录(拿不到→兜底 temp)。
+    if (process.platform !== 'win32') {
+        try {
+            return path.join(app.getPath('userData'), 'fanzi-opencode-cache');
+        }
+        catch { /* 拿不到 userData→兜底 temp */ }
+        try {
+            return path.join(app.getPath('temp'), 'fanzi-opencode-cache');
+        }
+        catch { /* 全失败→回缺省 */ }
+        return DEFAULT_CACHE_ROOT;
+    }
     // 发版#19:打包分发态——D 盘在=仍用 D(尊重不存C盘铁律+大缓存留空间),不在=回落 userData 子目录
     // (别的机器没 D 盘也能跑,opencode 首条 prompt 下 ripgrep/写 XDG 不至于炸);未打包(本机 dev)=照旧 D 盘缺省。
     if (isPackagedSafe()) {
