@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-010
+Date: 2026-07-16
+Stage: 4-build（方向转变，A 级 scope-change）
+Type: scope-change
+Decision: 【重大方向转变】停止从零搭建 manju-studio（Tauri）。用户朋友已有成熟成品「无限画布 infinite-canvas-workbench」（/Users/zyongzhu/Workbase/menggongchang，Electron，已打包发布 494MB，含 92 个 skill/24 导演风格库/10 知识库/80 模板/OpenCode 引擎/Blender/FFmpeg/无限画布节点编排），朋友邀请用户合作迭代该产品。用户明确指令："不要重复造轮子"。→ manju-studio 的 Stage 4 从零 BUILD 挂起；已产出的 PRODUCT_SPEC/SERVICE_CONTRACT/UI 设计降为"产品思考与迭代方向参考"，不再据此写新代码。工作重心迁往 menggongchang，先做深度拆解再定迭代点。
+Rationale: 朋友成品功能深度远超 manju-studio 纸面规划且已验证（npm run verify 全绿、19 组核心单测过）；合作迭代 > 平行重造。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话："我朋友做的 让我合作去迭代他那个产品 让我不要重复造轮子"
+Affected Artifacts: 全部 manju-studio 产物（转为参考状态）；工作迁往 /Users/zyongzhu/Workbase/menggongchang
+Invalidates: 4-build 全部未完成切片（T-006~T-022 挂起）、3-design 视觉收敛链（manju-studio 专属，挂起）
+Owner: user
+Revisit Trigger: 若合作未谈拢/朋友产品不适合迭代，可回退激活 manju-studio
+Status: active
+```
+
+```text
 ID: DEC-009
 Date: 2026-07-16
 Stage: 3-design
