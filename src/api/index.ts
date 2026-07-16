@@ -64,3 +64,55 @@ export async function invoke<T>(cmd: string, args?: Record<string, unknown>): Pr
 export function ping(): Promise<string> {
   return invoke<string>("ping");
 }
+
+// ---- 项目域（SERVICE_CONTRACT §2.1，Rust 侧 src-tauri/src/project/）-------
+
+/** API-001 出参：项目元信息（manju.project.json 内容 + 项目根绝对路径）。 */
+export interface ProjectMeta {
+  schema_version: string;
+  name: string;
+  created_at: string;
+  path: string;
+}
+
+/** 各域摘要（API-002 出参组成部分；空文件/缺文件 = 0）。 */
+export interface DomainSummary {
+  /** 剧本字数（script.md 非空白字符数） */
+  script_chars: number;
+  asset_count: number;
+  shot_count: number;
+  take_count: number;
+}
+
+/** API-002 出参：ProjectMeta + 各域摘要。 */
+export interface ProjectSummary {
+  meta: ProjectMeta;
+  summary: DomainSummary;
+}
+
+/** API-003 出参单条；missing = 路径已不存在（UI 置灰提示）。 */
+export interface RecentEntry {
+  path: string;
+  name: string;
+  last_opened: string;
+  missing: boolean;
+}
+
+/** API-001 project_create：目录已存在 → E_EXISTS；无权限 → E_FS_DENIED。 */
+export function projectCreate(args: {
+  path: string;
+  name: string;
+  templateId?: string;
+}): Promise<ProjectMeta> {
+  return invoke<ProjectMeta>("project_create", args);
+}
+
+/** API-002 project_open：缺 manifest → E_NOT_PROJECT；major>1 → E_SCHEMA_NEWER。 */
+export function projectOpen(path: string): Promise<ProjectSummary> {
+  return invoke<ProjectSummary>("project_open", { path });
+}
+
+/** API-003 project_recent：最近项目（去重、倒序、上限 20、missing 标记）。 */
+export function projectRecent(): Promise<RecentEntry[]> {
+  return invoke<RecentEntry[]>("project_recent");
+}
