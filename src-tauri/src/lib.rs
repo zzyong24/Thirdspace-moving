@@ -1,4 +1,6 @@
 mod error;
+pub mod llm;
+pub mod logging;
 mod schema;
 
 pub use error::AppError;
