@@ -6,6 +6,13 @@ const recoveryRoot = path.resolve(root, '..', '..', 'recovery-baseline');
 const sourceBaseline = path.join(recoveryRoot, 'full-source');
 const installerResources = path.join(recoveryRoot, 'full-installer', 'resources');
 
+// 恢复完整性审计只在持有原始安装包/源码基线的环境有意义(一次性恢复核对)。
+// 基线目录不存在(如迁移后的 mac 开发机)→ 跳过, 不因缺基线而 verify 失败。
+if (!fs.existsSync(sourceBaseline) && !fs.existsSync(installerResources)) {
+  console.log(`SKIP recovery-completeness: 未发现恢复基线 ${recoveryRoot}(仅在持有原始安装包/源码基线的环境运行)。`);
+  process.exit(0);
+}
+
 function filesBelow(directory) {
   const result = [];
   const visit = (current) => {

@@ -1,8 +1,17 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { _electron as electron } from 'playwright-core';
 
+const require = createRequire(import.meta.url);
+// 平台自适应的 electron 二进制(mac/win/linux 通用)
+const electronBinary = require('electron');
+
 const root = path.resolve(import.meta.dirname, '..');
+// 独立 user-data-dir: 避免与真 app / 其它跑次抢单实例锁(SingletonLock)导致秒退
+const testProfile = path.join(root, 'artifacts', `api-proxy-profile-${process.pid}`);
+fs.mkdirSync(testProfile, { recursive: true });
 const requests = [];
 const server = http.createServer((req, res) => {
   requests.push({ method: req.method, url: req.url, authorization: req.headers.authorization });
@@ -16,8 +25,8 @@ await new Promise((resolve, reject) => {
 });
 
 const app = await electron.launch({
-  executablePath: path.join(root, 'node_modules/electron/dist/electron.exe'),
-  args: ['.'],
+  executablePath: electronBinary,
+  args: ['.', `--user-data-dir=${testProfile}`],
   cwd: root,
   env: { ...process.env, NODE_ENV: 'production' }
 });
@@ -42,6 +51,11 @@ try {
   }
   console.log('Local provider proxy integration passed: renderer -> IPC -> SSRF allowlist -> 127.0.0.1:8000');
 } finally {
-  await app.close();
+  // mac 上 electron 窗口关不退, app.close() 会挂起 —— 超时后强杀
+  await Promise.race([
+    app.close().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 5_000)),
+  ]);
+  try { app.process()?.kill('SIGKILL'); } catch { /* 已退出 */ }
   await new Promise((resolve) => server.close(resolve));
 }

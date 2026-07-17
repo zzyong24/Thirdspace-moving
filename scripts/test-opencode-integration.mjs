@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { _electron as electron } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+// 平台自适应的 electron 二进制(mac/win/linux 通用)
+const electronBinary = require('electron');
 
 const root = path.resolve(import.meta.dirname, '..');
 const artifacts = path.join(root, 'artifacts');
@@ -11,7 +16,7 @@ const packagedExecutable = process.env.PACKAGED_EXE
   : null;
 
 const app = await electron.launch({
-  executablePath: packagedExecutable ?? path.join(root, 'node_modules/electron/dist/electron.exe'),
+  executablePath: packagedExecutable ?? electronBinary,
   args: packagedExecutable ? [`--user-data-dir=${profile}`] : ['.', `--user-data-dir=${profile}`],
   cwd: root,
   env: { ...process.env, NODE_ENV: 'production' },
@@ -52,5 +57,10 @@ try {
   if (!result.hasApiKey) throw new Error('OpenCode did not receive the configured API key');
   console.log(`OpenCode integration passed: spawned serve, authenticated /config, provider=${result.baseUrl}`);
 } finally {
-  await app.close();
+  // mac 上 electron 窗口关不退, app.close() 会挂起 —— 超时后强杀
+  await Promise.race([
+    app.close().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 5_000)),
+  ]);
+  try { app.process()?.kill('SIGKILL'); } catch { /* 已退出 */ }
 }
