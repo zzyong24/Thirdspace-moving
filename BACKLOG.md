@@ -10,13 +10,15 @@
 | ID | 任务 | commit |
 |---|---|---|
 | C-001 | mac 移植：平台适配去 Windows 硬编码，electron 在 mac 真启动，19 单测绿；**冒烟脚本去 electron.exe 硬编码 + mac 干净退出，启动冒烟 errors:[] 绿** | `580d982` + `0c04657` |
+| mac 兼容 | verify 套件全面去 Windows 假设：3 处 electron.exe 硬编码、app.close 挂起、package-layout/recovery 平台化跳过；**verify 功能层 9/9 绿(0 漏洞)，启动冒烟绿**；仅 opencode 待二进制(C-014) | `d1d3b12` + 本次 |
 | 基建 | 迁入梵子画布 → 扁平化到根 → 方向转变/清场 → harness 重初始化(迭代现存模式) | `4c04db6`/`5e93ef0`/`42e354b`/`50b4af0`/`2d492e5` |
 
 ## 📋 待办（优先级序）
 
 | ID | 任务 | 类型 | 审核 |
 |---|---|---|---|
-| C-013 | 修 mac autosave：复现 renderer 自动保存路径在 mac 是否失效（fs 桥路径分隔符归一 + 保留穿越防护，不碰 renderer bundle）| 修bug | — |
+| C-014 | **opencode 引擎 mac 通路**（「一句话出片」AI 核心）：provision mac opencode 二进制(~100MB) + opencode-process 二进制解析/缓存根默认值平台化(改核心引擎，须 spec-review) + serve/config e2e 真验 | 补功能/移植 | 待审 |
+| C-013 | 修 mac autosave：复现 renderer 自动保存路径在 mac 是否失效（fs 桥路径分隔符归一 + 保留穿越防护，不碰 renderer bundle）。注：显式 saveCanvas 冒烟已证往返正常，待查的是 debounce 自动保存那条路 | 修bug | — |
 | C-002 | 密钥加密：providers.apiKey 走 safeStorage `enc1:` + 明文平滑迁移 | 安全 | — |
 | C-003 | 主进程 TS 收尾：先迁 security-guards / mcp-bridge-file / quit-flush-sync（测试已存在，零行为改动）| 重构 | — |
 | C-004 | UI 自动化回归：ui-smoke 扩为 建工程→加节点→保存→重载 | 工程化 | — |

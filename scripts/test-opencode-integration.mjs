@@ -8,6 +8,17 @@ const require = createRequire(import.meta.url);
 const electronBinary = require('electron');
 
 const root = path.resolve(import.meta.dirname, '..');
+
+// opencode 引擎需自包含二进制(win: opencode.exe ~155MB; mac/linux: opencode)。仓库不带二进制,
+// 须打包前手动 provision(见 opencode-bin/README.txt)。本平台无可用二进制 → 优雅跳过,
+// 不因缺二进制而挂起/失败(mac opencode 通路见 BACKLOG C-014)。
+const opencodeBin = process.env.FANZI_OPENCODE_BIN || process.env.OPENCODE_BIN
+  || path.join(root, 'opencode-bin', process.platform === 'win32' ? 'opencode.exe' : 'opencode');
+if (!fs.existsSync(opencodeBin)) {
+  console.log(`SKIP opencode-integration: 未发现本平台 opencode 二进制(${opencodeBin}); 见 opencode-bin/README.txt / BACKLOG C-014。`);
+  process.exit(0);
+}
+
 const artifacts = path.join(root, 'artifacts');
 const profile = path.join(artifacts, `opencode-profile-${process.pid}`);
 fs.mkdirSync(profile, { recursive: true });
