@@ -1,7 +1,0 @@
-{"ts":"2026-07-16T14:58:44.529Z","path":"/log","data":{"event":"mount","navType":"navigate","sinceLoadMs":1952}}
-{"ts":"2026-07-16T14:58:44.534Z","path":"/log","data":{"event":"mount","navType":"navigate","sinceLoadMs":1953}}
-{"ts":"2026-07-16T15:02:18.327Z","path":"/result","data":{"variantId":"idle-baseline","env":{"ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)","dpr":2,"viewport":"800x568","mediaDir":"/Users/zyongzhu/Workbase/Thirdspace-moving/.claude/worktrees/agent-a20fe59e19c0dfd3a/poc/takes-wall/media"},"stats":{"frames":86,"avgFps":0.7,"p50Fps":58.8,"p95FrameMs":33,"p95Fps":30.3,"worstFrameMs":121417,"jankFramesOver33ms":4,"jankPct":4.7}}}
-{"ts":"2026-07-16T15:02:18.440Z","path":"/log","data":{"event":"console.debug","msg":"[vite] hot updated: /src/pages/poc/TakesWallPoc.tsx"}}
-{"ts":"2026-07-16T15:02:18.440Z","path":"/log","data":{"event":"console.debug","msg":"[vite] hot updated: /src/pages/poc/TakesWallPoc.tsx"}}
-{"ts":"2026-07-16T15:02:18.441Z","path":"/log","data":{"event":"console.debug","msg":"[vite] hot updated: /src/index.css"}}
-{"ts":"2026-07-16T15:02:18.441Z","path":"/log","data":{"event":"console.debug","msg":"[vite] hot updated: /src/index.css"}}
