@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { _electron as electron } from 'playwright-core';
+
+const require = createRequire(import.meta.url);
+// 平台自适应的 electron 二进制路径(mac: Electron.app/.../Electron, win: electron.exe, linux: electron)
+const electronBinary = require('electron');
 
 const root = path.resolve(import.meta.dirname, '..');
 const artifacts = path.join(root, 'artifacts');
@@ -13,7 +18,7 @@ const packagedExecutable = process.env.PACKAGED_EXE
   ? path.resolve(root, process.env.PACKAGED_EXE)
   : null;
 const app = await electron.launch({
-  executablePath: packagedExecutable ?? path.join(root, 'node_modules/electron/dist/electron.exe'),
+  executablePath: packagedExecutable ?? electronBinary,
   args: packagedExecutable
     ? [`--user-data-dir=${testProfile}`]
     : ['.', `--user-data-dir=${testProfile}`],
@@ -161,5 +166,10 @@ try {
   console.log(JSON.stringify(report, null, 2));
   if (errors.length) process.exitCode = 1;
 } finally {
-  await app.close();
+  // mac 上 window-all-closed 默认保活(!== 'darwin' 守卫), app.close() 会挂起 —— 超时后强杀
+  await Promise.race([
+    app.close().catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 5_000)),
+  ]);
+  try { app.process()?.kill('SIGKILL'); } catch { /* 已退出 */ }
 }
