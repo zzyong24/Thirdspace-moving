@@ -1,5 +1,14 @@
-# Logs
+# —— 依赖 / 构建产物 ——
+node_modules/
+dist/
+dist-ssr
+out/
+release/
+*.local
+
+# —— 日志 ——
 logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,31 +16,32 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules/
-dist/
-dist-ssr
-*.local
+# —— 本地运行时状态 / 测试 profile / 密钥 ——
+.env
+.env.*
+!.env.example
+workbench.config.json
+settings.json
+*.tmp
+artifacts/
+!artifacts/.gitkeep
 
-# Rust
-src-tauri/target/
+# —— 下载的运行时二进制(由 setup 脚本恢复/重装) ——
+opencode-bin/*.exe
+node-bin/*.exe
+blender/*.exe
 
-# Editor directories and files
+# —— 编辑器 / OS 噪声 ——
 .vscode/*
 !.vscode/extensions.json
 .idea
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
-.claude/worktrees/
 
-# —— app/（无限画布，DEC-011 迁入）运行时产物 ——
-app/node_modules/
-app/release/
-app/out/
-app/logs/
-app/artifacts/
-app/settings.json
-app/**/*.tmp
+# —— Claude Code worktrees ——
+.claude/worktrees/
