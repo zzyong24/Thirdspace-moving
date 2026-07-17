@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-013
+Date: 2026-07-16
+Stage: 迭代（梵子画布）— 跨平台
+Type: scope-change
+Decision: 目标平台正式定为 **Windows + Mac 双版本**。opencode 引擎(「一句话出片」AI 核心)跨平台集成:opencode-ai 开源、按平台发自包含二进制,spike 实测 opencode-darwin-arm64@1.17.4 = Mach-O arm64、`--version` 通;已 provision mac 二进制到 opencode-bin/opencode(119MB, gitignore, per-platform 手动/打包时放入)。opencode-process.js 二进制名解析平台化(win: opencode.exe;mac/linux: opencode):改 DEFAULT_BIN_DEV/defaultBin/resolveBin/binIsRealExe 四处,**Windows 分支字节不变**(仅加非-win 早返回),cacheRoot 已由 C-001 平台化。e2e:mac 上 test:opencode 真起 serve + 认证 /config 通过;check-runtime 断言同步更新;verify 功能层全绿(真源 audit 0 漏洞)。
+Rationale: 用户明确「我们这个要做 Windows 和 mac 版本」「opencode 是开源的直接集成 mac 版本」。改动属跨平台兼容增量(与 electron.exe 硬编码修复同类,Windows 行为保持),非核心架构改写,守住合作边界;仍触及朋友引擎文件,供其知悉/复核。
+Pattern-Ref: none
+Asset-Ref: none
+Source: 用户 2026-07-16 会话:"opencode 是开源的 直接集成 mac 版本进来是不是就行了?我们这个要做 Windows 和 mac 版本"
+Affected Artifacts: PRODUCT_POSITIONING.md, dist-electron/opencode-process.js, scripts/check-runtime.mjs, scripts/test-opencode-integration.mjs, .gitignore, opencode-bin/opencode(gitignore), BACKLOG.md
+Invalidates: none(C-014 由此完成)
+Owner: user
+Revisit Trigger: 打包分发 mac 版(electron-builder --mac + 签名/公证)+ 打包态 node-bin mac node 捆绑时,扩展本决策
+Status: active
+```
+
+```text
 ID: DEC-012
 Date: 2026-07-16
 Stage: 迭代（梵子画布）— 重新初始化

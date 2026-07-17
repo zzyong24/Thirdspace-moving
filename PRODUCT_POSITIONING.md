@@ -15,6 +15,7 @@
 ## 1. 产品是什么(不是我们造的)
 
 - **形态**:桌面端(Electron)节点式 AI 工作流工具,面向国内漫剧/AI 视频创作。
+- **目标平台**:**Windows + Mac 双版本**(DEC-013,用户 2026-07-16 定)。官方仅 Windows;我们补齐 mac 兼容(平台适配层 + 跨平台运行时二进制 provision + opencode 各平台集成),每个改动 = Windows 行为不变的跨平台增量。
 - **已成熟能力(不动)**:无限画布节点编排、92 个 skill / 24 导演风格库 / 10 知识库 / 80 模板、OpenCode 引擎、Blender/FFmpeg 集成、云 API 生成管线。
 - **版本事实**:官方 `梵子画布 2.5.104` 与本仓恢复版 `0.1.0` **同源同构**(renderer bundle 仅差 1501 字节独立化补丁);官方**无跨平台**(Windows-first,硬编码 `D:/`)。详见 `docs/research/2026-07-16-fanzi-2.5.104-vs-recovered.md`。
 - **架构与拆解**:见 `docs/research/2026-07-16-infinite-canvas-teardown.md`(任务源 = §6)。

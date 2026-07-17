@@ -150,7 +150,9 @@ const DEFAULT_PORT = '7777';
 const DEFAULT_CACHE_ROOT = 'D:/fanzi-opencode-cache';
 /** dev 缺省 opencode 二进制（spike 已验安装）。生产打包后由 FANZI_OPENCODE_BIN 指定。 */
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_BIN_DEV = path.resolve(MODULE_DIR, '..', 'opencode-bin', 'opencode.exe');
+// 跨平台二进制名:win → opencode.exe;mac/linux → opencode(无后缀,opencode-ai 各平台自包含体)。
+const OPENCODE_EXE = process.platform === 'win32' ? 'opencode.exe' : 'opencode';
+const DEFAULT_BIN_DEV = path.resolve(MODULE_DIR, '..', 'opencode-bin', OPENCODE_EXE);
 /**
  * dev 缺省 cwd = **worktree 引擎根**（opencode-engine/，含 opencode.json + mcp/server.mjs[M2] + node_modules）。
  * ★主管 2026-06-14 真测改正:原指向 spike 目录(旧 MCP,无 M2 确认闸/画布/网关),真起 serve 才发现 app 跑的是旧引擎。
@@ -183,9 +185,9 @@ function packagedResource(sub) {
         return null;
     }
 }
-/** 打包态缺省 opencode 二进制(resources/opencode-bin/opencode.exe);未打包=spike dev 缺省。 */
+/** 打包态缺省 opencode 二进制(resources/opencode-bin/opencode[.exe]);未打包=dev 缺省。 */
 function defaultBin() {
-    return packagedResource(path.join('opencode-bin', 'opencode.exe')) ?? DEFAULT_BIN_DEV;
+    return packagedResource(path.join('opencode-bin', OPENCODE_EXE)) ?? DEFAULT_BIN_DEV;
 }
 /** 打包态缺省 serve cwd(resources/opencode-engine);未打包=worktree 引擎根。 */
 function defaultCwd() {
@@ -217,6 +219,10 @@ function baseUrl() {
  */
 function resolveBin() {
     const configured = process.env.FANZI_OPENCODE_BIN || process.env.OPENCODE_BIN || defaultBin();
+    // 非 Windows(mac/linux):二进制无 .exe 后缀、也无 .cmd shim 概念,配置值即真实自包含体,原样用。
+    if (process.platform !== 'win32')
+        return configured;
+    // ── 以下为 Windows 专属:优先解析真实 .exe,绕开 .cmd 批处理 + cmd.exe 壳 ──
     // 已经直接指向 .exe → 原样用(打包态 resources/opencode-bin/opencode.exe 走这条)。
     if (/\.exe$/i.test(configured) && existsSync(configured))
         return configured;
@@ -228,9 +234,11 @@ function resolveBin() {
     // 推导不到（非 .bin 布局等）→ 退回配置值；spawn 失败会走 child.on('error') 优雅降级。
     return configured;
 }
-/** 是否解析到了真实 .exe（决定能否去掉 shell:true）。 */
+/** 是否解析到了真实自包含体（决定能否去掉 shell:true）。win:.exe;mac/linux:存在的可执行文件。 */
 function binIsRealExe(bin) {
-    return /\.exe$/i.test(bin) && existsSync(bin);
+    if (process.platform === 'win32')
+        return /\.exe$/i.test(bin) && existsSync(bin);
+    return existsSync(bin);
 }
 /**
  * 解析 serve 的工作目录。**这就是 opencode 加载 provider 配置（opencode.json）的根**：

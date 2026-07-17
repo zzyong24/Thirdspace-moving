@@ -26,9 +26,11 @@ settings.json
 artifacts/
 !artifacts/.gitkeep
 
-# —— 下载的运行时二进制(由 setup 脚本恢复/重装) ——
-opencode-bin/*.exe
-node-bin/*.exe
+# —— 按平台 provision 的运行时二进制(不进 git;README/脚本保留) ——
+opencode-bin/*
+!opencode-bin/README.txt
+node-bin/*
+!node-bin/README.txt
 blender/*.exe
 
 # —— 编辑器 / OS 噪声 ——

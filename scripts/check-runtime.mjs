@@ -61,7 +61,7 @@ const independenceMarkers = [
   [desktopMain, '工程目录未获授权', 'Authorized project root enforcement'],
   [opencodeProcess, "path.join(appData, 'infinite-canvas-workbench', 'settings.json')", 'OpenCode settings path'],
   [opencodeProcess, "path.join(app.getPath('userData'), 'settings.json')", 'OpenCode actual userData settings path'],
-  [opencodeProcess, "path.resolve(MODULE_DIR, '..', 'opencode-bin', 'opencode.exe')", 'OpenCode workspace-relative development binary'],
+  [opencodeProcess, "path.resolve(MODULE_DIR, '..', 'opencode-bin', OPENCODE_EXE)", 'OpenCode workspace-relative development binary (跨平台)'],
   [opencodeProcess, "providers?.['custom-openai']", 'OpenCode custom provider'],
   [opencodeProcess, 'env.INFINITE_CANVAS_API_BASE_URL', 'OpenCode provider base URL injection'],
   [opencodeConfig, '"baseURL": "{env:INFINITE_CANVAS_API_BASE_URL}"', 'OpenCode dynamic text base URL'],
