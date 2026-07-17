@@ -1,5 +1,5 @@
 {
   "work_branch": "main",
   "control_root": "orchestrator",
-  "probes": [ { "stage": "1-plan", "path": "PRODUCT_SPEC.md" } ]
+  "probes": [ { "stage": "1-plan", "path": "PRODUCT_POSITIONING.md" } ]
 }

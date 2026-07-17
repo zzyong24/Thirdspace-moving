@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-012
+Date: 2026-07-16
+Stage: 迭代（梵子画布）— 重新初始化
+Type: scope-change
+Decision: 弃从零搭旧代码,就用现成梵子画布迭代。三动作:①扁平化——app/ 工程代码全部上移到项目根,成为单工程仓库(commit 50b4af0);清场删 manju tauri/react 从零搭产物 + 归档旧 SPEC(commit 42e354b)。②harness 引擎升级 3.6.11→3.6.16。③重新初始化到「迭代现存模式」:宪法 = 新建 PRODUCT_POSITIONING.md;manifest 1-plan=passed(定位, DEC-010/011 确认)、2-contract/3-design=accepted-risk(既有架构与 house style 为基线, per-task 增量, 改数据/架构的任务自带轻量契约+spec-review)、4-build=持续切片循环(当前);BACKLOG 清掉 manju T-001~T-024,以无限画布迭代 C-001~012 为活跃队列。用户明确:"旧的可以直接清理重新初始化"。
+Rationale: 产品已成熟已上线且合作边界固化为「只优化不重写」(commit 4d245c2),从零式全量重规划(PLAN→CONTRACT→DESIGN 重做既有设计)与边界直接冲突;迭代现存模式让工作流治理(看板纪律/gates/spec-review)作用于增量优化任务,而非纸面化现存产品。扁平化=单工程心智最简,符合"迁到这个目录"字面。
+Pattern-Ref: none（迭代现存 vs 从零搭的形态取舍,依据为合作边界与用户确认）
+Asset-Ref: none
+Source: 用户 2026-07-16 会话:"之前的版本不用迭代 就用现成的这个梵子画布来迭代,把工程代码全部迁移到这个目录中 并按照我们的工作流重新初始化" + "旧的可以直接清理重新初始化就行了"
+Affected Artifacts: PRODUCT_POSITIONING.md, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md, orchestrator/ID_REGISTRY.md, orchestrator/TRACEABILITY_MATRIX.md, .gitignore, docs/archive/manju-from-scratch/*
+Invalidates: 从零搭 manju 的 1-plan/2-contract/3-design 产物(PRODUCT_SPEC/SERVICE_CONTRACT/PAGE_SPEC/UI_RULES,已归档降为参考);旧任务 T-001~T-024
+Owner: user
+Revisit Trigger: 若合作边界翻案(从"只优化"变为"可重写/接管")→ 重议工作流形态
+Status: active
+```
+
+```text
 ID: DEC-011
 Date: 2026-07-16
 Stage: 迭代（无限画布）
