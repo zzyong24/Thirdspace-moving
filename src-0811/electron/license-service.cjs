@@ -284,6 +284,12 @@ function createLicenseService(options = {}) {
   }
 
   async function checkAccess(force = false) {
+    // ★ DEV-ONLY 授权跳过(可逆, env 开关): SHOTFUN_SKIP_LICENSE=1 时直接放行,
+    //   经 emit 走正常 publicState + license:changed 广播, 主进程 requireLicenseAccess
+    //   与 renderer 激活门同时打开。默认(无此 env)行为/Windows 分发完全不变。
+    if (process.env.SHOTFUN_SKIP_LICENSE === "1") {
+      return emit(readState(), { allowed: true, status: "valid", note: "开发模式跳过授权(SHOTFUN_SKIP_LICENSE=1)" });
+    }
     if (checkPromise) return checkPromise;
     checkPromise = runCheck(force).finally(() => { checkPromise = null; });
     return checkPromise;

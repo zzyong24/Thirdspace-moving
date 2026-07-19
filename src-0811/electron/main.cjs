@@ -652,6 +652,18 @@ async function consoleBase(base) {
 }
 
 async function fetchSelf() {
+  // ★ DEV-ONLY 登录跳过(可逆, env 开关): SHOTFUN_SKIP_LOGIN=1 时伪造"已登录"让 renderer
+  //   越过登录页。注意 authState 仍为空 → 真实 relay 调用(模型/生成)仍需真登录(X-08)。
+  //   默认(无此 env)行为/Windows 分发完全不变。
+  if (process.env.SHOTFUN_SKIP_LOGIN === "1") {
+    return {
+      loggedIn: true,
+      username: "dev", displayName: "开发模式",
+      credits: 0, usedQuota: 0,
+      user: { id: 0, username: "dev", display_name: "开发模式", quota: 0, used_quota: 0 },
+      quotaPerUnit: 1, price: 0, quotaDisplayType: "", creditsPerYuan: 1,
+    };
+  }
   if (!authState) return { loggedIn: false };
   const { base, cookies, userId } = authState;
   const r = await accountFetch(base, "/api/user/self", { jar: cookies, userId });
@@ -2187,6 +2199,12 @@ ipcMain.handle("codex:start", async (_e, cfg) => {
   _startingConvs.add(convId);
   let c = null;
   try {
+    // ★ DEV-ONLY(SHOTFUN_SKIP_LOGIN=1): 用 config 的 baseUrl+apiKey 合成主进程会话,
+    //   让下面守卫与引擎(读 authState.genToken)都通。默认无此 env 行为不变。
+    if (process.env.SHOTFUN_SKIP_LOGIN === "1" && !authState) {
+      const c0 = readJsonSafe(CONFIG_PATH) || {};
+      authState = { base: c0.baseUrl || DEFAULT_CONFIG.baseUrl, userId: 0, username: "dev", displayName: "开发模式", cookies: {}, genToken: c0.apiKey || process.env.RELAY_API_KEY || "" };
+    }
     if (!authState || !(authState.genToken || (cfg && cfg.apiKey) || process.env.RELAY_API_KEY)) {
       throw new Error("未登录:请先登录中转站账号再启动"); // ★主进程授权校验,不信 renderer 状态
     }
