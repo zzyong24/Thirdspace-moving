@@ -10,16 +10,17 @@
 
 | ID | 任务 | commit |
 |---|---|---|
-| 基线换代 | **DEC-014：0.1.0 → 0.8.11**。拆解 `小梵梦工厂 Setup 0.8.11`（确证架构级重写：Codex 引擎 / React19+ReactFlow / 5 项目类型 / relay=new-api 网关 / 去 Blender）→ 出报告 → 改宪法 → 导入 `src-0811/`（16 electron .cjs / 59 engine .mjs / 20 SKILL.md，28MB 纯源码） | 本次 |
+| 基线换代 | **DEC-014：0.1.0 → 0.8.11**。拆解 `小梵梦工厂 Setup 0.8.11`（确证架构级重写：Codex 引擎 / React19+ReactFlow / 5 项目类型 / relay=new-api 网关 / 去 Blender）→ 出报告 → 改宪法 → 导入 `src-0811/`（16 electron .cjs / 59 engine .mjs / 20 SKILL.md，28MB 纯源码） | `a9bc049` |
+| X-02 | **codex 引擎定性**：确认 `codex.exe` = OpenAI Codex CLI（本机 `/opt/homebrew/bin/codex` = codex-cli **0.144.5**，含 `app-server`/`exec`/`apply` 子命令，mac 原生构建现成） | 本次 |
+| X-01/X-03 移植核心 | **0.8.11 mac 首跑冒烟通过**：provision mac runtime(codex/node/ffmpeg/ffprobe 符号链接) + electron 43 → `auditApplicationPaths` **8/8 绿** → 单实例锁→开窗→**React19 renderer 从 `dist/index.html` 加载成功(0.38s)** → 稳定运行。recipe+证据见 [`src-0811/META.md`](src-0811/META.md#mac-运行x-01x-032026-07-19-已验证冒烟通过) | 本次 |
 | legacy 0.1.0 | 旧节点画布迭代成果（C-001 mac 平台适配 / C-014 opencode mac 通路 / verify 套件去 Windows 假设 / 基建迁入扁平化）—— **随 DEC-014 降为 legacy 参考**（针对已废弃 OpenCode/Blender 旧架构，非 0.8.11） | `580d982`/`0c04657`/`d1d3b12` 等 |
 
 ## 📋 待办（优先级序）
 
 | ID | 任务 | 类型 | 审核 |
 |---|---|---|---|
-| X-01 | **0.8.11 首跑冒烟**：从 `src-0811/` + provision 运行时二进制，真启动 0.8.11，确认主窗口 + codex app-server 起来 + relay/license 流程可达（Windows 优先）。这是新基线一切迭代的前置 | 工程化 | — |
-| X-02 | **codex 引擎定性研究**：确认 `codex.exe` 是否 = OpenAI Codex CLI 及其版本，是否有官方 mac/linux 构建（决定 X-03 可行性与工作量）；产出到 `docs/research/` | 研究 | — |
-| X-03 | **mac 打包分发**：provision mac 三件套（node/codex/ffmpeg/ffprobe）→ `runtime/` + electron-builder mac target + 验证 codex mac 通路。新版 `runtime-paths.cjs` 已平台抽象，工作量远小于旧 C-001。依赖 X-02 | 移植/打包 | — |
+| X-03 | **mac 打包分发**（移植核心已通过，剩打包）：electron-builder 加 mac target + 签名/公证 + 打包态把 mac runtime(codex/node/ffmpeg/ffprobe) 二进制捆进 `resources/runtime/` + extraResources per-platform；产出可分发 `.app`/`.dmg`。新版 `runtime-paths.cjs` 打包态走 `resourcesPath/runtime`，已就绪 | 移植/打包 | — |
+| X-08 | **codex 会话往返验证**（首跑未覆盖，需 license+relay 账号会扣费）：真起 codex app-server JSON-RPC、发一次最小创作任务、确认 relay 提交与产物落地 | 验证 | — |
 | X-04 | **可复现构建**：把逆向发行物固化为可从 `src-0811/` 复现的构建（electron/engine/skills 可直接跑；renderer minified 暂只能沿用发行 bundle，记为已知限制） | 工程化 | — |
 | X-05 | **独立化可选路径**：为 relay/license/update 原站耦合提供可关闭/自备 OpenAI 兼容端点的独立版路径（守 §6 边界，绝不倒回原站管线） | 工程化 | 待审 |
 | X-06 | **平台审核/敏感词风险扫描**（差异化，拆解坐实新版仍无）：发布前敏感词+平台规则扫描挂进出片管线 | 补功能 | 待审 |

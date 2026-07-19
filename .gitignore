@@ -47,3 +47,10 @@ Thumbs.db
 
 # —— Claude Code worktrees ——
 .claude/worktrees/
+
+# src-0811/dist = 逆向发行的 renderer 唯一副本(minified 不可复现), 必须入 git
+!src-0811/dist/
+!src-0811/dist/**
+
+# src-0811/runtime = 本地 provision 的 mac 运行时二进制/符号链接, 不入 git
+src-0811/runtime/
