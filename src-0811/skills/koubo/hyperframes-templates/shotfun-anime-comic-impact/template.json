@@ -1,0 +1,15 @@
+{
+  "id": "shotfun-anime-comic-impact",
+  "name": "ShotFun Anime Comic Impact",
+  "industry": "动漫行业",
+  "scenario": "anime teaser, episode recap, character intro, motion comic promo",
+  "aspectRatio": "9:16",
+  "duration": 30,
+  "style": ["anime", "manga panels", "impact typography", "speed lines", "episode hook"],
+  "variables": {
+    "title": "一秒入戏，<br />把情绪打出来",
+    "subtitle": "适合动漫预告、短剧漫改、角色介绍和剧情高燃片段。",
+    "cta": "把角色、冲突和名场面压进短视频"
+  },
+  "bestFor": ["anime teaser", "character intro", "episode recap", "motion comic promo"]
+}

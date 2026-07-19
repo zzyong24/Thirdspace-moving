@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "project-skill-rules.v1",
+  "projectTypes": [
+    {
+      "id": "universal",
+      "title": "AI 制片人",
+      "icon": "wand",
+      "description": "推荐入口。把剧本、图片、音频、视频或一句想法交给我，我会自动理解需求、制定方案并推进到成片，付费前只确认一次。",
+      "skillPaths": ["universal"],
+      "workflowSkillPath": "universal",
+      "prompts": { "start": "把现有素材或想法直接交给我。我会自动判断制作类型、检查素材、制定方案并推进到可交付成片；只有关键冲突或付费执行前才需要你确认。" }
+    },
+    {
+      "id": "drama_gen",
+      "title": "短剧短片",
+      "icon": "film",
+      "description": "从剧本或一句创意到成片:拆分镜→设定图→逐镜出视频→拼成片。15 秒短片到整部剧都能做。",
+      "skillPaths": ["drama-gen"],
+      "workflowSkillPath": "drama-gen",
+      "prompts": { "start": "把你的剧本或创意发我,我帮你拆分镜、出设定图、逐镜生成视频、拼成成片。" }
+    },
+    {
+      "id": "redraw",
+      "title": "转绘视频",
+      "icon": "clapperboard",
+      "description": "丢一段源短剧视频,转绘/本地化成目标市场风格(如韩剧、真人↔卡通):看懂源片→资产重铸→目标分镜→逐镜重生成→拼成片。",
+      "skillPaths": ["drama-redraw"],
+      "workflowSkillPath": "drama-redraw",
+      "prompts": { "start": "把要转绘的源视频发我,告诉我目标市场/风格,我帮你本地化重生成。" }
+    },
+    {
+      "id": "talking_head",
+      "title": "口播视频",
+      "icon": "mic",
+      "description": "口播稿→真人口播/不出镜口播/口播混剪成片。出镜人参考图 + 精确台词逐字保真,音画同出。",
+      "skillPaths": ["koubo"],
+      "workflowSkillPath": "koubo",
+      "prompts": { "start": "把口播稿和出镜人参考图发我,我帮你逐段生成口播视频并拼成片。" }
+    },
+    {
+      "id": "ecommerce",
+      "title": "电商视频",
+      "icon": "shopping-bag",
+      "description": "商品图→卖点分析→创意分镜→英文提示词→出视频→拼成片,带货 UGC 短视频全流程。",
+      "skillPaths": ["ecommerce"],
+      "workflowSkillPath": "ecommerce",
+      "prompts": { "start": "把商品图发我,我帮你分析卖点、写创意分镜、生成带货短视频。" }
+    }
+  ]
+}

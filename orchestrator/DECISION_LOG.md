@@ -38,6 +38,23 @@ Status: active | superseded | deprecated
 - Do not overwrite old decisions; append superseding entries.
 
 ```text
+ID: DEC-014
+Date: 2026-07-19
+Stage: 迭代 — 基线换代（A 级 scope-change）
+Type: scope-change
+Decision: 【基线换代】迭代基线从 `0.1.0`（旧节点画布 = 梵子画布 2.5.104 恢复独立版）正式切到 **`0.8.11`（小梵梦工厂 / `shotfun-rebuild`）**。三点用户拍板（2026-07-19）：①**切换**基线；②以 **0.8.11 为准**更新全部治理产物与源码基线；③**不追作者 git 仓**（私有、朋友不加协作者），一切**基于安装包逆向物**（`小梵梦工厂 Setup 0.8.11.zip`）推进。0.8.11 first-party 源码（electron 16 .cjs / engine 59 .mjs / skills 20 SKILL.md / renderer dist / package.json / project-skill-rules.json）导入 `src-0811/` 作新基线；旧基线目录（dist-electron / src-recovered / opencode-engine / opencode-bin / node-bin / blender）降为 legacy 参考。
+Rationale: 2026-07-19 拆解坐实（docs/research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md）0.8.11 是朋友公司对旧节点画布的**架构级重写**（Agent 引擎 OpenCode→OpenAI Codex、前端 React19+React Flow、产品从通用画布→自主 AI 制片人、变现 JWT 积分→relay=new-api 网关、Blender/3D 整链移除），且**同后端 api.fanziai.com + license 与旧梵子画布字节兼容**（同公司确证）。继续在 0.1.0 上迭代 = 优化一个已被上游废弃的旧架构；且 0.8.11 已内建/作废本仓约半数工程化 backlog（C-008 幂等已内建、C-001/C-014/C-015 mac 抽象就绪、C-002 密钥已加密、C-005 renderer 已重写）。合作边界「只优化不重写」不变，仅迭代对象换到新版发行物。
+Pattern-Ref: none（基线换代属方向级取舍，依据为拆解证据 + 用户三点拍板）
+Asset-Ref: none
+Source: 用户 2026-07-19 会话:"1. 切换 2. 以0.8.11 为准 更新 3. 不需要 git仓他是私有的 他不会加协作者 让我们基于安装包弄"；拆解报告 docs/research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md
+Affected Artifacts: PRODUCT_POSITIONING.md, BACKLOG.md, docs/RECOVERY_STATUS.md, src-0811/(新增), docs/research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md
+Invalidates: C-002/C-005/C-008（被 0.8.11 内建/作废）；C-001/C-014/C-015 旧 mac 移植工作（被 0.8.11 平台抽象大幅简化，需按新版重立）；旧基线 opencode/blender/dist-electron/src-recovered 及其 scripts/test verify 套件（针对旧架构，降为 legacy）；DEC-013 opencode 跨平台集成（引擎已被 Codex 取代，标 superseded）
+Owner: user
+Revisit Trigger: 若朋友合作变动 / 0.8.11 之后再出新版 → 重议基线；拿到作者可运行源码或协作权限 → 重议"仅逆向发行物"约束
+Status: active
+```
+
+```text
 ID: DEC-013
 Date: 2026-07-16
 Stage: 迭代（梵子画布）— 跨平台

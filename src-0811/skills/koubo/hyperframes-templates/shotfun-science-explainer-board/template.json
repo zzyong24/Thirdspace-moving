@@ -1,0 +1,15 @@
+{
+  "id": "shotfun-science-explainer-board",
+  "name": "ShotFun Science Explainer Board",
+  "industry": "科普",
+  "scenario": "science explanation, knowledge card, fact-based short",
+  "aspectRatio": "9:16",
+  "duration": 30,
+  "style": ["editorial", "evidence board", "diagram", "calm", "clear reasoning"],
+  "variables": {
+    "title": "先提出问题，<br />再给出证据",
+    "subtitle": "适合科学知识、技术原理、健康常识和事实解释。",
+    "cta": "把知识讲成一条清晰推理链"
+  },
+  "bestFor": ["science explainer", "education short", "fact check", "knowledge video"]
+}

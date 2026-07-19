@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "subtitle": {
+    "zh": "转绘工程:按资产与源片剧集组织的本地化重生成",
+    "en": "Redraw project organized by assets and source episodes."
+  },
+  "defaultOptionId": "assets",
+  "navigation": [
+    {
+      "type": "item",
+      "id": "assets",
+      "source": "redrawAssets",
+      "icon": "package",
+      "itemIcon": "package",
+      "label": { "zh": "资产", "en": "Assets" },
+      "description": { "zh": "角色、场景、道具(原片证据↔转绘资产成对·选中可改名/换图/重生成)", "en": "Characters, scenes, props (source evidence paired with redraw assets)" },
+      "surface": "redrawAssetMap"
+    },
+    {
+      "type": "dynamicEpisodes",
+      "id": "episodes",
+      "source": "redrawPlanEpisodes",
+      "icon": "film",
+      "itemIcon": "film",
+      "label": { "zh": "剧集", "en": "Episodes" },
+      "prefix": "EP",
+      "pad": 2,
+      "quickJumpSize": 10,
+      "descriptionTemplate": { "zh": "第 {{number}} 集", "en": "Episode {{number}}" },
+      "surface": "redrawEpisodeMap"
+    },
+    {
+      "type": "dynamicSegments",
+      "id": "segments",
+      "source": "dynamicSegments",
+      "icon": "layers",
+      "itemIcon": "film",
+      "label": { "zh": "片段", "en": "Segments" },
+      "description": { "zh": "已生成的视频片段(生成视频/)", "en": "Generated video segments" },
+      "surface": "redrawSegmentList"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "shotfun-tech-signal-lab",
+  "name": "ShotFun Tech Signal Lab",
+  "industry": "科技行业",
+  "scenario": "AI / SaaS / developer product launch",
+  "aspectRatio": "9:16",
+  "duration": 30,
+  "style": ["dark", "system", "signal", "data panels", "precise motion"],
+  "variables": {
+    "title": "把复杂系统<br />讲成清晰增长信号",
+    "subtitle": "适合 AI、SaaS、开发者工具和技术产品发布。",
+    "cta": "用 ShotFun 生成科技产品视频"
+  },
+  "bestFor": ["AI launch", "technical explainer", "developer product", "SaaS feature story"]
+}

@@ -1,41 +1,45 @@
-# 任务看板 · 无限画布迭代
+# 任务看板 · 小梵梦工厂 0.8.11 迭代
 
 > 单一执行真相。宪法/定位详见 [PRODUCT_POSITIONING.md](PRODUCT_POSITIONING.md)。
-> 合作边界：朋友的成熟产品，**只优化不重写、不接管**（固化 commit `4d245c2`）。
-> 工作目录 = **项目根**（梵子画布工程已扁平化，DEC-012；不再是 `app/`）。
-> 铁律：完成 = 有真实 git commit + 文件核实，不采信未经验证的完成声明。改**数据/架构**的任务开工前须过 spec-review（verdict≠FAIL）。
+> 合作边界：朋友公司的成熟产品，**只优化不重写、不接管**（固化 commit `4d245c2`；DEC-014 换基线不改边界）。
+> **基线 = `src-0811/`**（小梵梦工厂 0.8.11 逆向发行物提取，DEC-014，2026-07-19）。**不追作者 git 仓**（私有、不加协作者），一切基于安装包。
+> 工作目录 = **项目根**。铁律：完成 = 有真实 git commit + 文件核实，不采信未经验证的完成声明。改**数据/架构**的任务开工前须过 spec-review（verdict≠FAIL）。
+> 拆解报告 = 任务源：[`docs/research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md`](docs/research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md)。
 
 ## ✅ 已完成（git 核实）
 
 | ID | 任务 | commit |
 |---|---|---|
-| C-001 | mac 移植：平台适配去 Windows 硬编码，electron 在 mac 真启动，19 单测绿；**冒烟脚本去 electron.exe 硬编码 + mac 干净退出，启动冒烟 errors:[] 绿** | `580d982` + `0c04657` |
-| mac 兼容 | verify 套件全面去 Windows 假设：3 处 electron.exe 硬编码、app.close 挂起、package-layout/recovery 平台化跳过；**verify 功能层全绿(0 漏洞)，启动冒烟绿** | `d1d3b12` |
-| C-014 | **opencode 引擎 mac 通路**(DEC-013)：provision mac arm64 二进制(1.17.4) + opencode-process 二进制名解析平台化(Windows 分支不变) + check 断言同步；**mac e2e：真起 serve、认证 /config 通过** | 本次 |
-| 基建 | 迁入梵子画布 → 扁平化到根 → 方向转变/清场 → harness 重初始化(迭代现存模式) | `4c04db6`/`5e93ef0`/`42e354b`/`50b4af0`/`2d492e5` |
+| 基线换代 | **DEC-014：0.1.0 → 0.8.11**。拆解 `小梵梦工厂 Setup 0.8.11`（确证架构级重写：Codex 引擎 / React19+ReactFlow / 5 项目类型 / relay=new-api 网关 / 去 Blender）→ 出报告 → 改宪法 → 导入 `src-0811/`（16 electron .cjs / 59 engine .mjs / 20 SKILL.md，28MB 纯源码） | 本次 |
+| legacy 0.1.0 | 旧节点画布迭代成果（C-001 mac 平台适配 / C-014 opencode mac 通路 / verify 套件去 Windows 假设 / 基建迁入扁平化）—— **随 DEC-014 降为 legacy 参考**（针对已废弃 OpenCode/Blender 旧架构，非 0.8.11） | `580d982`/`0c04657`/`d1d3b12` 等 |
 
 ## 📋 待办（优先级序）
 
 | ID | 任务 | 类型 | 审核 |
 |---|---|---|---|
-| C-015 | **mac 打包分发**(DEC-013 后续)：electron-builder 加 --mac target + 签名/公证 + 打包态 node-bin 捆绑 mac node(MCP 用) + extraResources per-platform；产出可分发 .app/.dmg | 移植/打包 | — |
-| C-013 | 修 mac autosave：复现 renderer 自动保存路径在 mac 是否失效（fs 桥路径分隔符归一 + 保留穿越防护，不碰 renderer bundle）。注：显式 saveCanvas 冒烟已证往返正常，待查的是 debounce 自动保存那条路 | 修bug | — |
-| C-002 | 密钥加密：providers.apiKey 走 safeStorage `enc1:` + 明文平滑迁移 | 安全 | — |
-| C-003 | 主进程 TS 收尾：先迁 security-guards / mcp-bridge-file / quit-flush-sync（测试已存在，零行为改动）| 重构 | — |
-| C-004 | UI 自动化回归：ui-smoke 扩为 建工程→加节点→保存→重载 | 工程化 | — |
-| C-006 | 平台审核风险扫描（差异化，官方也无）：发布前敏感词+平台规则扫描挂进管线 | 补功能 | 待审 |
-| C-007 | 镜头多 take 管理（差异化）：每镜 takes 数组 + 采纳/回滚 | 补功能 | 待审 |
-| C-009 | 真·多供应商 UI（数据层已有，UI 锁单站）：放开 providers 数组 | 补功能 | 待审 |
-| C-005 | renderer 拆包（重活，解锁一切 renderer 级迭代）：235k 行 bundle 提 provider/settings/管线为独立 TS + vite | 重构 | — |
+| X-01 | **0.8.11 首跑冒烟**：从 `src-0811/` + provision 运行时二进制，真启动 0.8.11，确认主窗口 + codex app-server 起来 + relay/license 流程可达（Windows 优先）。这是新基线一切迭代的前置 | 工程化 | — |
+| X-02 | **codex 引擎定性研究**：确认 `codex.exe` 是否 = OpenAI Codex CLI 及其版本，是否有官方 mac/linux 构建（决定 X-03 可行性与工作量）；产出到 `docs/research/` | 研究 | — |
+| X-03 | **mac 打包分发**：provision mac 三件套（node/codex/ffmpeg/ffprobe）→ `runtime/` + electron-builder mac target + 验证 codex mac 通路。新版 `runtime-paths.cjs` 已平台抽象，工作量远小于旧 C-001。依赖 X-02 | 移植/打包 | — |
+| X-04 | **可复现构建**：把逆向发行物固化为可从 `src-0811/` 复现的构建（electron/engine/skills 可直接跑；renderer minified 暂只能沿用发行 bundle，记为已知限制） | 工程化 | — |
+| X-05 | **独立化可选路径**：为 relay/license/update 原站耦合提供可关闭/自备 OpenAI 兼容端点的独立版路径（守 §6 边界，绝不倒回原站管线） | 工程化 | 待审 |
+| X-06 | **平台审核/敏感词风险扫描**（差异化，拆解坐实新版仍无）：发布前敏感词+平台规则扫描挂进出片管线 | 补功能 | 待审 |
+| X-07 | **镜头多 take 采纳/回滚**（差异化，新版有 run-ledger 但无 take 管理）：每镜 takes 数组 + 采纳/回滚 | 补功能 | 待审 |
 
 > `待审` = 改数据/架构，开工前须过 spec-review，否则 backlog-guard hook 阻断标 🔨。
 
 ## ⚠️ 待用户拍板
 
-- **`mumu-lhl/fanzi-workbench` 仓库 404**（并发会话记录）：若那是朋友的真·源码仓，迭代基础也许应以它为准 —— 需你确认是否存在/给访问权，再定要不要换基线。
 - **一张竞品/参考截图未读出**，需你补关键点。
 
-## 🗑️ 作废（误报纠正 / 方向废止）
+## 🗑️ 作废（方向废止 / 被上游内建）
 
-- 并发会话（Fable，session `518c4c33`，已关闭）曾把若干项报"已完成"，git 核实**部分未落地**已回退；其留下的看板把工作目录写成 `app/`、引用不存在的 `PROJECT.md` 与 commit `9e2f890`，本次已按磁盘现实纠正。
-- manju 从零搭 T-001~T-024 全部废止（DEC-010，脚手架已删、规划归档 `docs/archive/manju-from-scratch/`）。审计历史见 `orchestrator/DECISION_LOG.md`。
+- **随 DEC-014 基线换代作废的旧 C-0xx**（0.8.11 已内建或方向冲突，详见拆解报告 §10）：
+  - `C-002 密钥加密` —— 新版 license 已 safeStorage 加密、无用户明文 provider key，**基本作废**。
+  - `C-005 renderer 拆包` —— 新版 renderer 已重写为 859KB + React19/ReactFlow，**无需拆**。
+  - `C-008 幂等防重复扣费` —— 新版 `engine/lib/run-ledger.mjs` 输入哈希去重**已内建**。
+  - `C-009 真·多供应商 BYO-key` —— 新版**反向锁死 relay、禁 BYO-key**，与产品方向冲突，**废止**（如需自备端点走 X-05 独立化）。
+  - `C-001/C-013/C-014/C-015 旧 mac 移植/autosave/opencode` —— 针对旧 OpenCode/节点画布架构，**降为 legacy**；mac 移植按新架构在 X-02/X-03 重立。
+  - `C-003 主进程 TS 收尾` / `C-004 UI 回归` —— 针对旧 `dist-electron`，随基线降级；新版形态不同，如需在 0.8.11 上重立。
+- **`mumu-lhl/fanzi-workbench` 仓库问题**：DEC-014 已定"不追作者 git 仓、仅基于安装包"，**此问题关闭**。
+- 并发会话（Fable，session `518c4c33`，已关闭）曾误报完成、看板写错工作目录，已按磁盘现实纠正（历史）。
+- manju 从零搭 T-001~T-024 全部废止（DEC-010，规划归档 `docs/archive/manju-from-scratch/`）。审计历史见 `orchestrator/DECISION_LOG.md`。

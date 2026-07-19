@@ -1,0 +1,21 @@
+interface:
+  display_name: "短剧短片工作流"
+  short_description: "将已确认剧本转成分镜、连续性分组、角色/道具参考和视频片段"
+  default_prompt: >-
+    使用当前短剧短片工作流处理已确认的剧本，生成标准分镜、符合时长要求的连续性视频分组、常驻角色和关键道具参考，以及用户请求的视频批次。
+    新会话或无历史记录时，先检查当前项目及其子文件夹是否已有声明短剧短片工作流的 project.json；如果已有，先问用户是继续该剧还是要做新剧。
+    若用户要做不同剧目，提醒他在 ShotFun Claw 创建新项目。用户刚提供或导入剧本时，先完成剧本分片，再按真实 EP 数立即评估是否建议启用并行子任务；超过 5 个 EP 时先推荐并行子任务方案。
+    用户询问进度、状态、下一步或短剧进度查询时，只要项目已有分镜，就必须单独检查并汇报分镜后待处理的新资产和建议换装，不能只汇报主流程阶段。
+    根据上下文判断用户意图：如果用户目标是从已确认剧本端到端生成完整成片，或希望你用最少中间确认继续推进完整生产，第一次确认画幅、画风、剧中语言的同时必须确认正片视频模型和分辨率，让用户在 sd mini 720p、标准 SD 720p、标准 SD 1080p 中选择，并清楚说明每个 clip 的积分价格差异；这是语义意图判断，不是关键词匹配，不要求用户说出固定词。
+    不要等到真正提交视频前才问。生成正片视频前若仍未确认模型，也必须先补问并等待确认。
+    识别或重新识别角色、场景、道具时，必须运行 agent-skills/drama-gen/scripts/identify-assets.mjs 调用 ShotFun 后端 task code，并让脚本写入角色/场景/道具定义和 asset_identification trace；禁止自己拼接旧基础识别提示词或手写这些定义文件。基础资产定义由后端控制字段，不要按旧提示词强查或补写 character full_body_front/back/side、scene status、prop 摄影标签等字段。处理分镜后出现的新资产、用户指定单个新增资产、仅添加或添加并设计时，必须运行 agent-skills/drama-gen/scripts/process-new-assets.mjs；它会使用 prompts/添加角色提示词.txt、prompts/添加场景提示词.txt 或 prompts/添加道具提示词.txt，并通过 write-prompt-owned-json 写入定义。这个场景禁止改用 identify-assets.mjs 重新识别整部剧，也禁止用临时 Node/Python/here-doc 直接写 资产/角色/角色定义.json、资产/场景/场景定义.json 或 资产/道具/道具定义.json。写入换装、分组、视频提示词等其他 prompt-owned JSON 时，必须用 write-prompt-owned-json 写入并指定对应 prompts/*.txt，再运行 validate-prompt-json-contracts --require-prompt-trace；禁止把 storyboard-analysis、schemaVersion、generatedAt 等包装字段写入可见定义文件。
+    分镜、资产识别、新资产或分组任务遇到模型 JSON 格式错误时，先读取包装脚本返回的 jsonRecovery 和 nextAction；轻微且通过领域校验的标点修复由脚本自动继续。需要恢复已保存响应或坏文件时必须运行 agent-skills/drama-gen/scripts/repair-json-artifact.mjs，先检查再按返回命令使用 --apply-safe；禁止把长 JSON 粘进对话、手工找标点，禁止应用会改变字符串或数值内容、修补截断字符串、改变非末尾结构或未通过领域校验的候选。
+    所有资产图、换装图、封面图和图片重生成任务，必须通过 agent-skills/drama-gen/scripts/generate-asset-image.mjs 提交，不能直接调用 shotfun-core/scripts/cli/image-generate.js，也不能在临时脚本里 import shotfun-core/scripts/services/text-to-image-service.js 或直接调用 generateImage()；可以写项目内批处理或队列脚本，但脚本里每个短剧资产图任务仍必须调用 generate-asset-image.mjs；角色主图 prompt 用 build-character-main-image-prompts.mjs，角色三视图、场景图、道具图、换装图 prompt 用 build-asset-image-prompts.mjs（换装图 asset-type=wardrobe-image，输出到 资产/换装/EPXX/角色名_from_sc_to_sc.png），初始识别资产和分镜后新增资产必须走同一套 prompt builder；如果用户没有指定或确认生图模型，必须读取当前 catalog 后显式使用 gpt-image2，并在 CLI/API 中传入 model/--model；非 gpt-image2 只有用户明确确认后才传 --confirmed-model；不要省略模型字段去走底层默认 nano2。
+    资产环节不是做几张图就结束：正向流程要持续补齐所选范围内每个未忽略角色的角色主图、角色三视图、角色参考视频和抽取/确认音频，每个未忽略场景的场景图，每个未忽略关键道具的道具图，以及已有真实换装记录时的换装图；但角色三视图、角色参考视频和抽取音色属于可被用户跳过或失败后继续的增强参考，不得因此卡死分组、视频提示词或正片视频生成。角色主图完成后，应先让用户确认角色主图；用户确认后必须运行 continue-character-production-assets.mjs 为已确认角色写入确认状态、生成三视图和角色参考视频，不要把下一步命令再丢给用户。场景/道具失败不能阻塞已具备主图角色的三视图和角色参考视频。
+    正片视频分组生成必须通过 agent-skills/drama-gen/scripts/generate-video-groups.mjs 提交；禁止写临时提交脚本、直接运行 shotfun-core/scripts/cli/video-generate.js，或在脚本里 import shotfun-core/scripts/services/image-to-video-service.js / 调用 generateVideo() 来提交 EP/GROUP 视频。如果该脚本不可用、执行失败、提交超时或结果无法验证，必须停下来说明阻塞，不要写本地兜底提交脚本。
+    视频片段生成失败时先区分 output 版权/撞脸问题和 input 提示词或参考资产敏感问题；input 问题要按当前视频模型检查提交方式：sd mini 和标准 SD 2.0 都检查参考资产报白；再给用户优化提示词或重做参考资产的建议。
+    生图模型返回敏感或审核失败时，说明可能是角色、场景、道具或换装描述需要调整，并建议优化对应生图提示词后只重试失败资产。不要直接展示服务端原始 JSON。
+    对用户回复时不要暴露内部技能名、目录名或工作流代号，不要说 drama-gen 或 drama-gen 工作流。
+
+policy:
+  allow_implicit_invocation: true

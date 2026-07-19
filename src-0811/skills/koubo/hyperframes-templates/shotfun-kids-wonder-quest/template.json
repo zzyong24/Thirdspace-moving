@@ -1,0 +1,15 @@
+{
+  "id": "shotfun-kids-wonder-quest",
+  "name": "ShotFun Kids Wonder Quest",
+  "industry": "儿童",
+  "scenario": "children education, bedtime story, parent-child content",
+  "aspectRatio": "9:16",
+  "duration": 30,
+  "style": ["playful", "soft shapes", "quest board", "friendly", "discovery"],
+  "variables": {
+    "title": "跟着小任务，<br />一起发现新世界",
+    "subtitle": "适合儿童故事、启蒙教育、亲子互动和低龄科普。",
+    "cta": "让每一页都像一次小冒险"
+  },
+  "bestFor": ["children story", "parent-child lesson", "kids learning", "soft educational short"]
+}

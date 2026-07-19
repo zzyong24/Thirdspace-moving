@@ -1,0 +1,15 @@
+{
+  "id": "shotfun-consumer-pop-shelf",
+  "name": "ShotFun Consumer Pop Shelf",
+  "industry": "消费品行业",
+  "scenario": "new product, retail offer, lifestyle product campaign",
+  "aspectRatio": "9:16",
+  "duration": 30,
+  "style": ["bright", "retail", "product shelf", "tactile cards", "offer reveal"],
+  "variables": {
+    "title": "新品上架，<br />第一眼就想试",
+    "subtitle": "适合食品饮料、美妆个护、家居生活和电商短视频。",
+    "cta": "把卖点变成可购买的冲动"
+  },
+  "bestFor": ["new SKU launch", "retail promotion", "e-commerce product video", "lifestyle product story"]
+}

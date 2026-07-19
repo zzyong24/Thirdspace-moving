@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "subtitle": {
+    "zh": "按资产和剧本拆分出的剧集组织短剧短片生产结果。",
+    "en": "Short drama output organized by assets and script-derived episodes."
+  },
+  "defaultOptionId": "assets",
+  "navigation": [
+    {
+      "type": "item",
+      "id": "assets",
+      "icon": "package",
+      "label": {
+        "zh": "资产",
+        "en": "Assets"
+      },
+      "description": {
+        "zh": "角色、场景、道具与通用素材",
+        "en": "Characters, scenes, props, and shared media"
+      }
+    },
+    {
+      "type": "dynamicEpisodes",
+      "id": "episodes",
+      "source": "scriptEpisodes",
+      "icon": "film",
+      "itemIcon": "film",
+      "label": {
+        "zh": "剧集",
+        "en": "Episodes"
+      },
+      "prefix": "EP",
+      "pad": 2,
+      "quickJumpSize": 10,
+      "descriptionTemplate": {
+        "zh": "第 {{number}} 集",
+        "en": "Episode {{number}}"
+      }
+    }
+  ]
+}

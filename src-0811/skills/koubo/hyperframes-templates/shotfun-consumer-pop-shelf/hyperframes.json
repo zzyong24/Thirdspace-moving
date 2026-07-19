@@ -1,0 +1,9 @@
+{
+  "name": "shotfun-consumer-pop-shelf",
+  "version": 1,
+  "main": "index.html",
+  "width": 1080,
+  "height": 1920,
+  "fps": 24,
+  "duration": 30
+}

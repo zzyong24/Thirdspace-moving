@@ -1,5 +1,7 @@
 # 恢复状态
 
+> **⚠ LEGACY（DEC-014, 2026-07-19）**：本文记录的是**旧 0.1.0（梵子画布节点画布 / OpenCode / Blender）**恢复历史。迭代基线已换代到 **小梵梦工厂 0.8.11**（见 [`../PRODUCT_POSITIONING.md`](../PRODUCT_POSITIONING.md)、[`src-0811/META.md`](../src-0811/META.md)、拆解报告 `research/2026-07-19-xiaofan-dreamfactory-0.8.11-teardown.md`）。以下内容仅作 legacy 参考。
+
 ## 已完成
 
 - 安装器全部载荷与 ASAR 展开结果已复制到 `D:\AI\无限画布\recovery-baseline`。

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "subtitle": {
+    "zh": "短剧工程:按资产与剧本剧集组织的分镜出片",
+    "en": "Short drama output organized by assets and script-derived episodes."
+  },
+  "defaultOptionId": "assets",
+  "navigation": [
+    {
+      "type": "item",
+      "id": "assets",
+      "source": "dramaAssets",
+      "icon": "package",
+      "itemIcon": "package",
+      "label": { "zh": "资产", "en": "Assets" },
+      "description": { "zh": "角色、场景、道具(优先读 storyboard.json.assets + 生成图)", "en": "Characters, scenes, props, and shared media" },
+      "surface": "dramaAssetMap"
+    },
+    {
+      "type": "dynamicEpisodes",
+      "id": "episodes",
+      "source": "scriptEpisodes",
+      "icon": "film",
+      "itemIcon": "film",
+      "label": { "zh": "剧集", "en": "Episodes" },
+      "prefix": "EP",
+      "pad": 2,
+      "quickJumpSize": 10,
+      "descriptionTemplate": { "zh": "第 {{number}} 集", "en": "Episode {{number}}" },
+      "surface": "dramaEpisodeMap"
+    },
+    {
+      "type": "dynamicSegments",
+      "id": "segments",
+      "source": "dynamicSegments",
+      "icon": "layers",
+      "itemIcon": "film",
+      "label": { "zh": "片段", "en": "Segments" },
+      "description": { "zh": "已生成的视频片段", "en": "Generated video segments" },
+      "surface": "dramaSegmentList"
+    }
+  ]
+}

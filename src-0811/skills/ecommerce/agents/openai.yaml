@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ecommerce Video Agent"
+  short_description: "Analyzes product images, confirms a video plan, then creates Seedance ecommerce videos."
+  default_prompt: "Use product images to analyze selling points, recommend emotionally hooked ecommerce video concepts for confirmation, then generate Seedance prompts or videos for the confirmed plan."

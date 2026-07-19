@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "subtitle": {
+    "zh": "按原片资产、转绘资产和剧集组织转绘结果。",
+    "en": "Redraw output organized by source assets, redrawn assets, and episodes."
+  },
+  "defaultOptionId": "assets",
+  "navigation": [
+    {
+      "type": "item",
+      "id": "assets",
+      "surface": "redrawAssetMap",
+      "icon": "package",
+      "label": {
+        "zh": "资产",
+        "en": "Assets"
+      },
+      "description": {
+        "zh": "角色、场景、道具的原片证据与转绘资产",
+        "en": "Source evidence and redrawn assets for characters, scenes, and props"
+      }
+    },
+    {
+      "type": "dynamicEpisodes",
+      "id": "episodes",
+      "source": "redrawPlanEpisodes",
+      "surface": "redrawEpisodeMap",
+      "icon": "film",
+      "itemIcon": "film",
+      "label": {
+        "zh": "剧集",
+        "en": "Episodes"
+      },
+      "quickJumpSize": 10,
+      "descriptionTemplate": {
+        "zh": "{{episode}} 的转绘片段",
+        "en": "Redraw segments for {{episode}}"
+      }
+    }
+  ]
+}
