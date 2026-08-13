@@ -51,7 +51,7 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 ```id-registry
 | ID | Type | Defined In | Source IDs |
 | --- | --- | --- | --- |
-| DEC-014, DEC-015, DEC-016, DEC-017, DEC-018, DEC-019, DEC-020, DEC-021 | decision | DECISION_LOG.md | NONE |
+| DEC-014, DEC-015, DEC-016, DEC-017, DEC-018, DEC-019, DEC-020, DEC-021, DEC-022, DEC-023, DEC-024 | decision | DECISION_LOG.md | NONE |
 | FR-001 | requirement | PRODUCT_SPEC.md | DEC-015, DEC-016 |
 | FR-002 | requirement | PRODUCT_SPEC.md | DEC-019 |
 | FR-003 | requirement | PRODUCT_SPEC.md | DEC-014, DEC-019 |
@@ -120,6 +120,17 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 | API-048, API-049 | API | SERVICE_CONTRACT.md | FR-015, FR-021, FLOW-010, FLOW-012 |
 | API-050 | API | SERVICE_CONTRACT.md | FR-015, FR-020, FR-021, FLOW-001, FLOW-010, FLOW-012 |
 | API-051, API-052 | API | SERVICE_CONTRACT.md | FR-004, FLOW-002, FLOW-007 |
+| PAGE-001 | page-contract | PAGE_SPEC.md | IA-001, FR-001, FR-014, FR-015, FR-020, DEC-024 |
+| PAGE-002 | page-contract | PAGE_SPEC.md | IA-002, IA-003, FR-002, FR-003, FR-004, FR-005, DEC-024 |
+| PAGE-003 | page-contract | PAGE_SPEC.md | IA-004, IA-005, IA-006, IA-007, IA-008, FR-010, FR-011, FR-012, FR-013, DEC-024 |
+| PAGE-004 | page-contract | PAGE_SPEC.md | IA-009, IA-010, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-021, DEC-024 |
+| COMP-001 | component | COMPONENTS_SPEC.md | PAGE-001, PAGE-002, PAGE-003, PAGE-004 |
+| COMP-002, COMP-003 | component | COMPONENTS_SPEC.md | PAGE-001, PAGE-004 |
+| COMP-004, COMP-005, COMP-006 | component | COMPONENTS_SPEC.md | PAGE-002, PAGE-003 |
+| TEST-001 | test | PAGE_SPEC.md | PAGE-001, AC-007, AC-008 |
+| TEST-002 | test | PAGE_SPEC.md | PAGE-002, AC-001, AC-002, AC-003 |
+| TEST-003 | test | PAGE_SPEC.md | PAGE-003, AC-004, AC-005, AC-006, AC-011 |
+| TEST-004 | test | PAGE_SPEC.md | PAGE-004, AC-007, AC-008, AC-009, AC-010 |
 ```
 
 (The sample rows above and the sample ` ```traceability ` rows in `TRACEABILITY_MATRIX_TEMPLATE.md` are

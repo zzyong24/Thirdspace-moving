@@ -18,3 +18,5 @@
 {"ts":"2026-08-13T10:01:47.694Z","actor":"taskctl","action":"complete","task":"X-09-PLAN","evidence":"PRODUCT_PLAN_SPEC.review.md PASS[REV:195dd2012ac6]; orchestrator/GATE_X-09_PLAN.md; DEC-020 用户确认","sha_before":"b28cda804c7f","sha_after":"beafa054dd94"}
 {"ts":"2026-08-13T10:25:16.804Z","actor":"taskctl","action":"start","task":"X-09-CONTRACT","sha_before":"beafa054dd94","sha_after":"c4935e664d76"}
 {"ts":"2026-08-13T11:07:05.769Z","actor":"taskctl","action":"complete","task":"X-09-CONTRACT","evidence":"PASS[REV:e211688c0025]; scope-budget exempted DEC-022; orphan-scan 0 errors; boundary-scan 0 new violations; reconcile 0 errors","sha_before":"bae81ab3f5fd","sha_after":"4a7faf9f251e"}
+{"ts":"2026-08-13T11:10:09.130Z","actor":"taskctl","action":"start","task":"X-09-DESIGN","sha_before":"e6303a22bbc5","sha_after":"7dee8186596b"}
+{"ts":"2026-08-13T12:33:41.132Z","actor":"taskctl","action":"complete","task":"X-09-DESIGN","evidence":"orchestrator/GATE_X-09_DESIGN.md","sha_before":"866a09bdecb8","sha_after":"2fbddcfa27f7"}

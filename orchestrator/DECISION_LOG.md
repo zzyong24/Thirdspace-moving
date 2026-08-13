@@ -1,6 +1,40 @@
 # Decision Log
 
 ```text
+ID: DEC-024
+Date: 2026-08-13
+Stage: 3-design（真实界面基线确认）
+Type: user-confirmation
+Decision: 用户确认不采用重新设计的信息架构，要求启动现有系统并以真实客户端为基线推进；在实际 Electron 0.8.11 三栏界面、五类入口、文件/流程/画布、账户/充值/模型/软件设置走查后，用户回复“认可 你来吧”。因此 DESIGN 保留现有页面结构与交互密度，启用其已内置浅色主题并换为媒措Moving品牌；商业能力仅落入现有软件授权、账户、充值与设置位置，Growth代理身份成立时按条件显示渠道中心。先前生成的 `meicuo-moving-overview-v1.png` 被用户判定为“只是示意图”，状态改为 rejected，不得驱动 BUILD。
+Rationale: 真实客户端已具备成熟三栏工作台和完整创作流程，重画页面会违背“少改UI、重点接通商业平台”的方向并增加能力丢失风险；现有 renderer 已有可用浅色 tokens，以真实运行界面做增量品牌化是最小且可验证的路径。
+Pattern-Ref: none（真实产品基线与视觉认可属于用户直接确认）
+Asset-Ref: none（保留现有 renderer 结构；品牌图标将在可维护资产层实现）
+Source: 用户 2026-08-13 会话：“你这个只是示意图吧？……不用重新出界面……通过Computer Use看一看”“认可 你来吧”；真实客户端走查证据 `docs/design/baselines/meicuo-moving-real-light-overview.png`
+Affected Artifacts: UI_RULES.md, PAGE_SPEC.md, COMPONENTS_SPEC.md, DESIGN.md, orchestrator/ARTIFACT_MANIFEST.yaml, docs/design/candidates/meicuo-moving-overview-v1.png
+Invalidates: 以概念总览图重排页面；重新设计客户端大后台；把旧本地充值套餐继续作为媒措Moving计费入口
+Owner: user
+Revisit Trigger: 用户要求重构信息架构，或正式设计源/可维护renderer证明现有结构无法保留
+Status: active
+```
+
+```text
+ID: DEC-023
+Date: 2026-08-13
+Stage: 3-design（视觉方向输入）
+Type: user-confirmation
+Decision: 媒措Moving采用明亮、简洁的专业工具视觉；不大改0.8.11现有产品布局，以UI配色、品牌名、应用图标和商业入口补齐为主。当前没有既有Logo或品牌色，由本项目设计独立标识。图标参考CreatorOS示例的“紫色圆角底＋白色简洁符号＋轻微立体感”语言，但不得复制其字母C、节点造型或品牌文字。设计与后续实现资源优先投向现有Growth分销/会员积分/充值计费平台和Activity激活码平台的完整接入，而不是扩大界面改版。
+Rationale: 用户明确表示产品不需要大改，核心目标是完善并接通现有商业平台。沿用成熟布局能降低迁移与学习成本，同时独立标识和统一配色足以完成品牌切换；商业入口则必须服从已确认的SERVICE_CONTRACT，不以视觉稿新增功能。
+Pattern-Ref: none（品牌视觉方向与改版幅度属于用户审美和产品优先级决定）
+Asset-Ref: user reference `codex-clipboard-5c67dcdc-c6ca-41ff-bef4-dd9699fdbe3f.png`（仅作图标语言参考，不直接复用）
+Source: 用户 2026-08-13 会话：“明亮简洁”“没有，你来设计”“产品不用怎么大改，调整UI配色即可，主要是完善和对接我们现有的分销和计费平台，包括激活码的平台”及所附CreatorOS图标参考
+Affected Artifacts: future UI_RULES.md, PAGE_SPEC.md, DESIGN.md, docs/design/candidates/meicuo-moving-overview-v1.png, app icon assets
+Invalidates: 大规模重排现有产品；暗色影视工作台；直接复刻CreatorOS图标
+Owner: user
+Revisit Trigger: 用户提供正式品牌资产，或要求重构产品布局
+Status: active
+```
+
+```text
 ID: DEC-022
 Date: 2026-08-13
 Stage: 2-contract（确认②）→ 3-design

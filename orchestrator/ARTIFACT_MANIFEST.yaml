@@ -42,16 +42,30 @@ stages:
     invalidated_by: ["DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019", "DEC-020"]
     notes: "确认②完成：用户以DEC-022选择B案，范围实数0域/2持久化结构/12操作/0角色按完整合同豁免；独立评审第3轮PASS[REV:e211688c0025]，orphan-scan、boundary-scan、reconcile均通过。Activity v3发布、撤权状态语义、Growth异人审批/幂等/reauth作为BUILD前置release blocker保留。"
   "3-design":
-    status: "not-started"
+    status: "passed"
     artifacts:
-      - path: "PRODUCT_POSITIONING.md"
-        role: "incremental-ui-approach"             # 既有 house style(白底紫魂)为基线, 新功能真空按现存风格增量
+      - path: "UI_RULES.md"
+        role: "canonical-ui-rules"
+      - path: "PAGE_SPEC.md"
+        role: "page-and-service-binding-contract"
+      - path: "COMPONENTS_SPEC.md"
+        role: "component-contracts"
+      - path: "DESIGN.md"
+        role: "real-ui-distillation"
+      - path: "docs/design/baselines/meicuo-moving-real-light-overview.png"
+        role: "user-approved-real-ui-overview"
+      - path: "docs/design/baselines/meicuo-moving-real-ui-overview-sheet.png"
+        role: "real-ui-module-overview"
+      - path: "docs/design/candidates/meicuo-moving-overview-v1.png"
+        role: "rejected-overview-candidate"
+      - path: "orchestrator/GATE_X-09_DESIGN.md"
+        role: "design-gate-evidence"
     depends_on: ["2-contract"]
     gate: "06-page-spec-gate"
-    gate_status: "not-run"
+    gate_status: "pass"
     confirmation_required: false
     invalidated_by: []
-    notes: "旧 house style 不再自动授权新品牌设计；等待 CONTRACT 后按媒措Moving品牌与商业旅程重新进入。"
+    notes: "DEC-023/024确认明亮简洁、少改布局，并以真实Electron三栏客户端的浅色模式为视觉/页面基线；概念候选v1已被用户否决，不进入BUILD。06-page-spec-gate与05-ui-gate通过；22个页面API引用0缺失，orphan/boundary/reconcile全绿。"
   "4-build":
     status: "not-started"
     artifacts:
