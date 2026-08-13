@@ -24,11 +24,16 @@ test('OpenCode rejects non-HTTP API schemes', () => {
   );
 });
 
-test('OpenCode provider ID matches the renderer bridge default', () => {
+test('legacy OpenCode provider stays isolated from the current 0.8.11 renderer', () => {
   const root = path.resolve(import.meta.dirname, '..');
   const config = JSON.parse(fs.readFileSync(path.join(root, 'opencode-engine/opencode.json'), 'utf8'));
   assert.ok(config.provider['custom-openai']);
   assert.equal(config.provider.fanziai, undefined);
-  const renderer = fs.readFileSync(path.join(root, 'dist/assets/index-CPAyzhTn.js'), 'utf8');
-  assert.match(renderer, /provider:"custom-openai"/);
+
+  const currentIndex = fs.readFileSync(path.join(root, 'src-0811/dist/index.html'), 'utf8');
+  const bundleRef = currentIndex.match(/<script[^>]+src="\.\/([^"?]+)"/)?.[1];
+  assert.ok(bundleRef, 'current renderer entry bundle must be discoverable from index.html');
+  const renderer = fs.readFileSync(path.join(root, 'src-0811/dist', bundleRef), 'utf8');
+  assert.doesNotMatch(renderer, /provider:"custom-openai"/);
+  assert.match(renderer, /runtime==="native"/);
 });

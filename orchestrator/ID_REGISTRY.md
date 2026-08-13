@@ -51,7 +51,7 @@ the scan emit "non-canonical / cannot parse" and FAIL — it never guesses.
 ```id-registry
 | ID | Type | Defined In | Source IDs |
 | --- | --- | --- | --- |
-| DEC-014, DEC-015, DEC-016, DEC-017, DEC-018, DEC-019, DEC-020, DEC-021, DEC-022, DEC-023, DEC-024 | decision | DECISION_LOG.md | NONE |
+| DEC-014, DEC-015, DEC-016, DEC-017, DEC-018, DEC-019, DEC-020, DEC-021, DEC-022, DEC-023, DEC-024, DEC-025 | decision | DECISION_LOG.md | NONE |
 | FR-001 | requirement | PRODUCT_SPEC.md | DEC-015, DEC-016 |
 | FR-002 | requirement | PRODUCT_SPEC.md | DEC-019 |
 | FR-003 | requirement | PRODUCT_SPEC.md | DEC-014, DEC-019 |

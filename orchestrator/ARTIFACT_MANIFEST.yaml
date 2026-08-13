@@ -67,16 +67,18 @@ stages:
     invalidated_by: []
     notes: "DEC-023/024确认明亮简洁、少改布局，并以真实Electron三栏客户端的浅色模式为视觉/页面基线；概念候选v1已被用户否决，不进入BUILD。06-page-spec-gate与05-ui-gate通过；22个页面API引用0缺失，orphan/boundary/reconcile全绿。"
   "4-build":
-    status: "not-started"
+    status: "draft"
     artifacts:
       - path: "src-0811"
         role: "implementation-baseline"
+      - path: "PROJECT_CONTEXT.md"
+        role: "task-zero-runtime-and-test-baseline"
     depends_on: ["2-contract", "3-design"]
     gate: "consistency-gates"                        # 片级门 = 13-tdd + 10-frontend-validation
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "0.8.11 继续作为实现基线，但商业改造不得在 PLAN/CONTRACT/DESIGN 通过前开工。"
+    notes: "Task Zero完成：0.8.11真实Electron可运行，业务回归21/21、治理测试及electron/engine全语法检查通过，测试器红线已实证；付费relay与跨项目生产旅程留到对应BUILD切片。"
   "5-ship":
     status: "not-started"
     artifacts:

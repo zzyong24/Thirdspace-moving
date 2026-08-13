@@ -1,6 +1,23 @@
 # Decision Log
 
 ```text
+ID: DEC-025
+Date: 2026-08-13
+Stage: 4-build（Task Zero技术栈确认）
+Type: user-confirmation
+Decision: BUILD继续使用0.8.11既有Electron主进程/预加载桥、React 19界面结构、Node ESM/CJS引擎与内置Codex/FFmpeg运行时，不切换桌面框架；真实三栏renderer作为行为oracle，商业秘密和跨项目客户端只在main/preload窄桥。由于现有renderer仅有无sourcemap压缩bundle，可维护界面层须在不丢现有能力的前提下逐步恢复/替代，不能以直接长期手改minified bundle冒充可维护实现。
+Rationale: 用户已确认保留现有系统界面并授权继续；Task Zero证明该栈在macOS arm64可运行，业务回归21/21且全主进程/引擎语法检查通过。更换框架会扩大范围并提高五类能力回归风险。
+Pattern-Ref: none（既有项目栈由当前运行证据与用户基线确认决定）
+Asset-Ref: none
+Source: `PROJECT_CONTEXT.md` Task Zero；用户2026-08-13“认可 你来吧”
+Affected Artifacts: PROJECT_CONTEXT.md, BACKLOG.md, orchestrator/ARTIFACT_MANIFEST.yaml, future BUILD slices
+Invalidates: 从零重写桌面产品；在renderer直接持有Growth/Activity票据或模型凭证
+Owner: agent
+Revisit Trigger: 获得朋友项目可维护renderer源码，或现有Electron栈无法满足双平台发布门
+Status: active
+```
+
+```text
 ID: DEC-024
 Date: 2026-08-13
 Stage: 3-design（真实界面基线确认）
