@@ -1,41 +1,48 @@
-# Artifact Manifest (v3 — 5 stages) — 梵子画布迭代(迭代现存模式)
+# Artifact Manifest (v3 — 5 stages) — 媒措Moving
 #
 # STAGE/GATE state source of truth (task-queue truth lives in BACKLOG.md; never cross-assign).
-# 迭代现存成熟产品: 不走从零式全量重规划(违反「只优化不重写」边界)。宪法 = PRODUCT_POSITIONING.md。
-# 1-plan = 产品定位(已 DEC-010/011 确认); 2/3 = accepted-risk(既有架构/house style 为基线, per-task 增量);
-# 4-build = 持续切片循环(当前); 5-ship = 各切片集成+发布。
+# 2026-08-13 的品牌化与商业闭环属于方向级变更；旧定位只作来源，不再授权业务实现。
+# 当前从 1-plan 重新进入完整 PLAN→CONTRACT→DESIGN→BUILD→SHIP，并启用多项目 program gate。
 
 project:
-  name: "fanzi-canvas (无限画布 / infinite-canvas-workbench)"
+  name: "媒措Moving"
   artifact_root: "."
-  current_stage: "4-build"
-  updated_at: "2026-07-16"
+  current_stage: "2-contract"
+  updated_at: "2026-08-13"
 
 stages:
   "1-plan":
     status: "passed"
     artifacts:
-      - path: "PRODUCT_POSITIONING.md"
-        role: "product-positioning-constitution"   # 定位 + 合作边界 + 迭代方向
+      - path: "PRODUCT_SPEC.md"
+        role: "product-constitution-draft"
+      - path: "PRODUCT_PLAN_SPEC.md"
+        role: "plan-review-entry"
+      - path: "PRODUCT_PLAN_SPEC.review.md"
+        role: "independent-spec-review"
+      - path: "orchestrator/SYSTEM_ARCHITECTURE.md"
+        role: "physical-architecture-draft"
     depends_on: []
     gate: "01-product-gate"
     gate_status: "pass"
     confirmation_required: true
-    invalidated_by: []
-    notes: "方向经 DEC-010/011 用户确认; 合作边界固化(commit 4d245c2); 任务源 = docs/research/2026-07-16-infinite-canvas-teardown.md §6"
+    invalidated_by: ["DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019"]
+    notes: "01-product-gate与PLAN scope-budget通过；独立评审X-09-PLAN第2轮PASS[REV:195dd2012ac6]；用户以DEC-020完成确认①。"
   "2-contract":
-    status: "accepted-risk"
+    status: "draft"
     artifacts:
-      - path: "docs/research/2026-07-16-infinite-canvas-teardown.md"
-        role: "existing-architecture-baseline"      # 迭代现存: 无全局新契约, 改数据/架构的任务自带轻量契约+spec-review
+      - path: "SERVICE_CONTRACT.md"
+        role: "cross-project-service-contract-draft"
+      - path: "orchestrator/SYSTEM_ARCHITECTURE.md"
+        role: "physical-architecture"
     depends_on: ["1-plan"]
     gate: "12-service-contract-gate"
     gate_status: "not-run"
     confirmation_required: false
-    invalidated_by: []
-    notes: "accepted-risk(DEC-012): 成熟产品既有架构为契约基线; 每个改数据/架构的迭代任务(C-*)自带轻量契约, 过 spec-review gate 才开工"
+    invalidated_by: ["DEC-015", "DEC-016", "DEC-017", "DEC-018", "DEC-019", "DEC-020"]
+    notes: "CONTRACT已启动；首要闭环为Growth渠道批采、软件购买码、AI充值/钱包计费、会员续费/退款与Activity激活/撤权，五类创作随后消费同一签名配置。"
   "3-design":
-    status: "accepted-risk"
+    status: "not-started"
     artifacts:
       - path: "PRODUCT_POSITIONING.md"
         role: "incremental-ui-approach"             # 既有 house style(白底紫魂)为基线, 新功能真空按现存风格增量
@@ -44,18 +51,18 @@ stages:
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "accepted-risk(DEC-012): 现存产品 UI 已成熟, 不做全局重设计; 新增功能界面按 house style per-task 增量"
+    notes: "旧 house style 不再自动授权新品牌设计；等待 CONTRACT 后按媒措Moving品牌与商业旅程重新进入。"
   "4-build":
     status: "not-started"
     artifacts:
-      - path: "<code-paths>"
-        role: "vertical-slice-iteration"            # 迭代切片: 改数据/架构→轻量契约→TDD→接真→回显; 纯工程化→13-tdd 下限门
+      - path: "src-0811"
+        role: "implementation-baseline"
     depends_on: ["2-contract", "3-design"]
     gate: "consistency-gates"                        # 片级门 = 13-tdd + 10-frontend-validation
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "持续迭代循环(当前阶段); 队列 = BACKLOG C-001~012; C-001(mac 移植)进行中"
+    notes: "0.8.11 继续作为实现基线，但商业改造不得在 PLAN/CONTRACT/DESIGN 通过前开工。"
   "5-ship":
     status: "not-started"
     artifacts:
@@ -71,7 +78,7 @@ stages:
     notes: ""
 
 consistency_gate:
-  status: "not-run"   # pass | fail | not-run — from `node orchestrator/process/orphan-scan.mjs`
+  status: "pass"   # pass | fail | not-run — from `node orchestrator/process/orphan-scan.mjs`
   blocks: []
 
 stage_defaults:
@@ -87,5 +94,5 @@ stage_defaults:
 
 open_items: []
 
-# Scale triage (SKILL.md 「Scale Triage」): class M — recorded as DEC-000 in DECISION_LOG.md
-scale_class: "M"
+# Scale triage reclassified by DEC-018: external users + multi-project commercial authorities.
+scale_class: "L"

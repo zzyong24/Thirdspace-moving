@@ -1,5 +1,124 @@
 # Decision Log
 
+```text
+ID: DEC-020
+Date: 2026-08-13
+Stage: 1-plan（确认①）→ 2-contract
+Type: user-confirmation
+Decision: 用户正式确认媒措Moving PRODUCT_SPEC；画布按现有可缩放流程/资产/产物浏览与定位能力保留和完善，不扩成任意拖拽连线的通用节点编辑器。下一阶段的首要闭环是接通现有 Growth 渠道充值计费：复用Growth代理审核/商品授权/阶梯批采/数字库存/进销差价，打通软件购买码→正式激活码、AI充值码→独立钱包、受管模型聚合用量/ASR预占、会员续费/退款/Activity撤权；五类创作入口继续全部保留。
+Rationale: 用户明确确认产品规格，并强调“主要是和我们的现有渠道充值计费打通”。将商业接通作为 CONTRACT 的先行依赖，可避免先完善创作界面却继续使用旧身份、旧余额语义或第二套渠道账务。
+Pattern-Ref: none（产品确认与商业优先顺序属于用户方向级决定）
+Asset-Ref: none（复用的是现有 Growth/Activity 项目能力与合同，不是 orchestrator assets 库资产）
+Source: 用户 2026-08-13 会话：“确认 主要是和我们的现有渠道充值计费打通”
+Affected Artifacts: PRODUCT_SPEC.md, PRODUCT_PLAN_SPEC.md, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md, future SERVICE_CONTRACT.md, docs/journeys/FLOW-001/FLOW-009/FLOW-010/FLOW-011/FLOW-012, orchestrator/program/program.config.json
+Invalidates: 通用无限画布编辑器范围；把创作UI改造排在渠道充值计费合同之前的执行顺序
+Owner: user
+Revisit Trigger: 用户要求扩展为通用节点编辑器，或Growth/Activity现有渠道、充值、计费权威规则正式变更
+Status: active
+```
+
+```text
+ID: DEC-021
+Date: 2026-08-13
+Stage: 2-contract
+Type: tradeoff
+Decision: 媒措Moving、Growth、Activity之间的渠道/充值/计费交换采用版本化服务契约与program journey，不允许Moving直读Growth/Activity数据库或各端各写一份类型。模型配置继续借用现有Growth签名配置与Moving relay目录的T1适配思路；MOD-002仅作为非工具文字节点的参考，Codex Agent/Skills不替换为纯complete()适配器。
+Rationale: PAT-004命中CF-001（跨前后端/跨项目边界）和CF-004（必须可测可追溯），强制契约优先。PAT-001先查本库命中MOD-002，但其when_not_to_use明确排除工具/agent循环；因此仅借鉴可配置provider seam，不把它错误套进Codex Agent主链。Growth/Activity已有T-142/T-145等能力优先复用，不自建第二套钱包、购买码或license系统。
+Pattern-Ref: PAT-004, PAT-001
+Asset-Ref: MOD-002（部分参考，不直接替换Agent主链）
+Source: PRODUCT_SPEC FR-014..021；orchestrator/SYSTEM_ARCHITECTURE.md；Growth T-142/T-145合同；产品编排CONTRACT决策模式
+Affected Artifacts: SERVICE_CONTRACT.md, orchestrator/SYSTEM_ARCHITECTURE.md, orchestrator/program/program.config.json, orchestrator/LESSON_LEDGER.md
+Invalidates: Moving直连商业数据库；客户端自建钱包/会员真相；以MOD-002替代Codex Agent工具循环
+Owner: agent
+Revisit Trigger: Growth/Activity提供统一正式SDK/contract包，或Codex主链不再需要工具调用
+Status: active
+```
+
+```text
+ID: DEC-019
+Date: 2026-08-13
+Stage: 1-plan（完整产品范围与渠道经济规则）
+Type: user-confirmation
+Decision: 媒措Moving完整保留 0.8.11 的五个创作入口：`universal` AI 制片人、`drama_gen` 短剧短片、`redraw` 转绘视频、`talking_head` 口播视频、`ecommerce` 电商视频，不收窄为仅漫剧/AI短剧。渠道分销完全沿用 Growth 当前权威规则：官方向已审核代理批采数字库存，代理赚取进销差价；邀请关系只作直接来源归因，不产生佣金、多级分润、团队业绩或自动结算。
+Rationale: 用户明确选择保留五类创作能力，并指定渠道分销“按照 Growth 的来”。这与 0.8.11 现有项目类型基线及 Growth T-118/T-120 当前实现一致，避免为媒措Moving新造第二套渠道账务。
+Pattern-Ref: none（完整产品范围与商业经济规则属于用户方向级决定）
+Asset-Ref: none
+Source: 用户 2026-08-13 会话：“保留五类创作能力吧，渠道分销按照 growth 的来就行”
+Affected Artifacts: PRODUCT_SPEC.md, BACKLOG.md, orchestrator/ID_REGISTRY.md, orchestrator/TRACEABILITY_MATRIX.md, future BUSINESS_FLOW/SERVICE_CONTRACT/PAGE_SPEC, Growth product/channel configuration
+Invalidates: 媒措Moving收窄为仅漫剧/AI短剧；新增邀请佣金、多级分润或自动结算的方案
+Owner: user
+Revisit Trigger: 用户明确砍掉任一创作入口，或 Growth 正式改变当前渠道经济规则
+Status: active
+```
+
+```text
+ID: DEC-018
+Date: 2026-08-13
+Stage: 1-plan（项目分诊与多项目控制面）
+Type: scope-change
+Decision: 媒措Moving 重新分诊为 class L、multi topology，稳定 program_id=`meicuo-moving-commerce`；`Thirdspace-moving` 为协调项目，参与组件为 `Thirdspace-moving`、`Thirdspace-growth`、`Thirdspace-activity`、`Thirdspace-creator`，链动小铺为外部卡密交付渠道。跨项目父旅程的完成权只属于本项目的 `program-gate`，各仓局部通过不等于商业闭环完成。
+Rationale: 新范围包含桌面客户端、商业/积分权威、许可证权威、参考客户端及外部渠道，具有独立版本、数据权威和发布边界，已超出原 class M 单项目增量迭代形态。
+Pattern-Ref: none（Scale Triage 与 program 控制面是工作流强制规则，不是可选技术模式）
+Asset-Ref: none
+Source: 用户 2026-08-12 至 2026-08-13 会话；DEC-015、DEC-016、DEC-017；知识库报告《Growth与链动小铺商业接入研究》
+Affected Artifacts: orchestrator/program/*, orchestrator/process/reconcile.config.json, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md
+Invalidates: DEC-000 的 class M 分诊；DEC-012 的单项目“既有架构即全局契约”增量模式
+Owner: user
+Revisit Trigger: 商业闭环不再跨独立项目，或 Growth/Activity 权威边界被正式改写
+Status: active
+```
+
+```text
+ID: DEC-017
+Date: 2026-08-13
+Stage: 1-plan（商业闭环边界确认）
+Type: user-confirmation
+Decision: 用户认可三项推进条件：① Growth 生产价格必须由现有 `admin_operator` 只读会话获取，在取得权限前保持配置驱动并明确标注未知，不使用本地示例价冒充生产价；② 链动小铺首期沿用 CreatorOS 的预生成卡密交付/人工履约模式，不虚构尚不存在的可信 API 或 Webhook；③ 为实现媒措Moving商业闭环，可在合同与任务边界过审后修改 `Thirdspace-moving`、`Thirdspace-growth`、`Thirdspace-activity`、`Thirdspace-creator` 四个工程。
+Rationale: 匿名只读请求已返回 `401 AUTH_REQUIRED`；仓内证据表明链动小铺当前是两类预生成码交付而非可信回调集成。先确认真实边界，可避免伪造价格和建立第二套商业真相。
+Pattern-Ref: none（外部权威访问与改动授权属用户确认）
+Asset-Ref: none
+Source: 用户 2026-08-13 会话：“认可”；知识库报告《Growth与链动小铺商业接入研究》A 级待确认与外部权威缺口
+Affected Artifacts: future PRODUCT_SPEC.md, SERVICE_CONTRACT.md, docs/journeys/FLOW-*, orchestrator/program/*, four project backlogs/contracts
+Invalidates: 链动小铺已有可信 webhook、可用本地价格代替生产价、Activity 锁定状态意味着永不可改的假设
+Owner: user
+Revisit Trigger: 链动小铺提供已签名的官方 API/Webhook；取得 Growth 生产后台只读会话；任一工程授权被收回
+Status: active
+```
+
+```text
+ID: DEC-016
+Date: 2026-08-13
+Stage: 1-plan（媒措Moving 品牌与商业模式）
+Type: user-confirmation
+Decision: 新品牌正式名确定为“媒措Moving”。媒措Moving 的会员、AI 积分和计费模式与 CreatorOS 现行模式保持一致；不明确的细节从 `Thirdspace-creator` 及其引用的 Growth/Activity 实现继续取证，不另造一套商业规则。一致指继承业务语义、账务边界与计费规则；媒措Moving 仍需新建自身的产品、客户端、商品和渠道身份，不得复用 CreatorOS 的身份标识。
+Rationale: 用户明确指定品牌名和商业规则的继承源。继承现有规则可避免积分、license 和会员出现双重真相；独立产品身份则避免媒措Moving 与 CreatorOS 用户、套餐、配置和渠道混用。
+Pattern-Ref: none（品牌名与商业模式继承属用户方向级决定）
+Asset-Ref: none
+Source: 用户 2026-08-13 会话：“媒措Moving 品牌名，会员和积分和 CreatorOS 的模式一样，计费模式也是一致”
+Affected Artifacts: PRODUCT_POSITIONING.md, BACKLOG.md(X-09), future PRODUCT_SPEC.md, SERVICE_CONTRACT.md, docs/journeys/FLOW-*, Growth/Activity/moving identity configuration
+Invalidates: 旧品牌名、CreatorOS 身份可直接复用、会员/积分/计费需另行设计的假设
+Owner: user
+Revisit Trigger: 品牌名变化，或用户要求媒措Moving 采用不同于 CreatorOS 的会员、积分、计费或渠道经济规则
+Status: active
+```
+
+```text
+ID: DEC-015
+Date: 2026-08-12
+Stage: 1-plan（新品牌与商业化方向变更）
+Type: scope-change
+Decision: 后续实施基线确定为本项目 `Thirdspace-moving`，已获得对该基线进行重新品牌化、功能完善与商业系统接入的明确授权。Growth 接入、链动小铺、会员计费、渠道分销与客户端集成的现有事实以 `/Users/zyongzhu/Workbase/Thirdspace-creator` 为调研源；先形成可引用的知识库报告，再决定新产品合同和实施切片。
+Rationale: 用户明确回答了实施基线和商业改版权限，并指定了 Growth/链动小铺现有实现的证据工程。跨系统数据归属和接口尚需从代码与规格中核实，因此不在此决策中预设。
+Pattern-Ref: none（产品授权与基线选择属用户方向级决定）
+Asset-Ref: none
+Source: 用户 2026-08-12 会话：“基于 moving 这个项目，已经明确授权”；调研源 `/Users/zyongzhu/Workbase/Thirdspace-creator`
+Affected Artifacts: PRODUCT_POSITIONING.md, BACKLOG.md(X-09), orchestrator/ARTIFACT_MANIFEST.yaml, orchestrator/CHANGE_IMPACT.md, future PRODUCT_SPEC.md/SERVICE_CONTRACT.md/docs/journeys/FLOW-*
+Invalidates: 当前 1-plan 产品定位在新品牌与商业化范围内的旧假设；受影响的 2-contract/3-design/4-build/5-ship 需在调研与变更影响分析后精确标记
+Owner: user
+Revisit Trigger: 新品牌名、目标客群、Growth/链动小铺数据权威或商业改版授权范围发生变化
+Status: active
+```
+
 ## Purpose
 
 Record confirmations, assumptions, tradeoffs, accepted risks, and skipped stages so future agents do not need chat history.

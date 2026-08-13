@@ -1,5 +1,13 @@
 {
-  "work_branch": "main",
+  "work_branch": null,
   "control_root": "orchestrator",
-  "probes": [ { "stage": "1-plan", "path": "PRODUCT_POSITIONING.md" } ]
+  "probes": [
+    {
+      "stage": "1-plan",
+      "path": "PRODUCT_SPEC.md"
+    }
+  ],
+  "program_completion_required": true,
+  "receipt_policy": "required",
+  "frontend_verify_commands": {}
 }

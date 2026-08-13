@@ -1,0 +1,79 @@
+{
+  "schema": "product-program/v1",
+  "program_id": "meicuo-moving-commerce",
+  "name": "媒措Moving",
+  "completion_authority": "program-gate",
+  "components": [
+    {"id": "moving-client", "repo_path": "/Users/zyongzhu/Workbase/Thirdspace-moving"},
+    {"id": "growth", "repo_path": "/Users/zyongzhu/Workbase/Thirdspace-growth"},
+    {"id": "activity-license", "repo_path": "/Users/zyongzhu/Workbase/Thirdspace-activity"},
+    {"id": "creator-reference", "repo_path": "/Users/zyongzhu/Workbase/Thirdspace-creator"}
+  ],
+  "journeys": [
+    {
+      "id": "J-001", "title": "软件购买码到媒措Moving可用权益", "critical": true, "depends_on": [],
+      "component_ids": ["growth", "activity-license", "moving-client"],
+      "steps": [
+        {"id": "J001-PURCHASE", "owner_component": "growth", "actor": "customer", "action": "核销软件购买码并取得唯一正式激活码", "postcondition": "Growth可回读唯一fulfilled订单与脱敏激活码引用", "depends_on": []},
+        {"id": "J001-ACTIVATE", "owner_component": "activity-license", "actor": "customer", "action": "使用正式激活码激活媒措Moving权益", "postcondition": "Activity可回读有效权益、期限与产品身份", "depends_on": ["J001-PURCHASE"]},
+        {"id": "J001-ENTER", "owner_component": "moving-client", "actor": "customer", "action": "用Activity短票获取Growth签名配置并进入客户端", "postcondition": "Moving仅凭有效权益进入且不暴露密钥", "depends_on": ["J001-ACTIVATE"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J001", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j001-software-entitlement.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-001.json"
+    },
+    {
+      "id": "J-002", "title": "AI充值码到独立权益钱包", "critical": true, "depends_on": ["J-001"],
+      "component_ids": ["growth", "moving-client"],
+      "steps": [
+        {"id": "J002-REDEEM", "owner_component": "growth", "actor": "customer", "action": "幂等核销AI充值码到指定媒措Moving权益钱包", "postcondition": "Growth钱包增加配置档位units且软件购买码不可混用", "depends_on": []},
+        {"id": "J002-REFRESH", "owner_component": "moving-client", "actor": "customer", "action": "刷新签名钱包投影", "postcondition": "Moving显示与Growth一致的可用units和参考编号", "depends_on": ["J002-REDEEM"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J002", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j002-ai-recharge.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-002.json"
+    },
+    {
+      "id": "J-003", "title": "Growth渠道批采进销差价交付", "critical": true, "depends_on": [],
+      "component_ids": ["growth", "activity-license", "moving-client"],
+      "steps": [
+        {"id": "J003-WHOLESALE", "owner_component": "growth", "actor": "partner", "action": "按授权商品和阶梯价批采数字库存", "postcondition": "Growth记录进销差价收益且不创建佣金分录", "depends_on": []},
+        {"id": "J003-ACTIVATE", "owner_component": "activity-license", "actor": "customer", "action": "独立激活渠道交付的正式激活码", "postcondition": "客户权益不依赖渠道账号且可独立回读", "depends_on": ["J003-WHOLESALE"]},
+        {"id": "J003-USE", "owner_component": "moving-client", "actor": "customer", "action": "刷新渠道交付权益并进入媒措Moving", "postcondition": "客户端可用且不获得渠道管理权限", "depends_on": ["J003-ACTIVATE"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J003", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j003-channel-wholesale.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-003.json"
+    },
+    {
+      "id": "J-004", "title": "ASR预占提交释放与余额守恒", "critical": true, "depends_on": ["J-001"],
+      "component_ids": ["moving-client", "growth"],
+      "steps": [
+        {"id": "J004-RESERVE", "owner_component": "moving-client", "actor": "customer", "action": "提交ASR任务并携带幂等键请求预占", "postcondition": "重复提交不产生第二笔预占", "depends_on": []},
+        {"id": "J004-SETTLE", "owner_component": "growth", "actor": "system", "action": "按明确结果commit或release预占", "postcondition": "Growth账本余额守恒且可按参考编号回读", "depends_on": ["J004-RESERVE"]},
+        {"id": "J004-REFRESH", "owner_component": "moving-client", "actor": "customer", "action": "刷新任务与余额组合投影", "postcondition": "成功、失败和重试均显示唯一结算结果", "depends_on": ["J004-SETTLE"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J004", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j004-asr-accounting.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-004.json"
+    },
+    {
+      "id": "J-005", "title": "续费退款与Activity撤权刷新", "critical": true, "depends_on": ["J-001"],
+      "component_ids": ["growth", "activity-license", "moving-client"],
+      "steps": [
+        {"id": "J005-DECIDE", "owner_component": "growth", "actor": "operator", "action": "幂等处理续费或退款并记录链动人工凭据", "postcondition": "订单和款项状态可回读且同请求不重复执行", "depends_on": []},
+        {"id": "J005-LICENSE", "owner_component": "activity-license", "actor": "system", "action": "顺延年度期限或撤销有效权益", "postcondition": "Activity期限或撤权事实与Growth结果一致", "depends_on": ["J005-DECIDE"]},
+        {"id": "J005-REFRESH", "owner_component": "moving-client", "actor": "customer", "action": "刷新短票和权益状态", "postcondition": "Moving及时反映续期或停止受保护能力", "depends_on": ["J005-LICENSE"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J005", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j005-renew-refund-revoke.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-005.json"
+    },
+    {
+      "id": "J-006", "title": "同一权益下五类真实创作", "critical": true, "depends_on": ["J-001", "J-002", "J-004"],
+      "component_ids": ["activity-license", "growth", "moving-client"],
+      "steps": [
+        {"id": "J006-AUTH", "owner_component": "activity-license", "actor": "customer", "action": "为当前设备签发有效媒措Moving短票", "postcondition": "短票绑定正确产品、权益和版本", "depends_on": []},
+        {"id": "J006-CONFIG", "owner_component": "growth", "actor": "system", "action": "返回签名模型配置并统一记录五类创作用量", "postcondition": "五类入口共用同一钱包与受管模型配置", "depends_on": ["J006-AUTH"]},
+        {"id": "J006-CREATE", "owner_component": "moving-client", "actor": "customer", "action": "分别完成五类真实创作任务", "postcondition": "每类均有真实产物、任务记录和可追溯用量", "depends_on": ["J006-CONFIG"]}
+      ],
+      "verify_commands": [{"id": "VERIFY-J006", "cwd": "/Users/zyongzhu/Workbase/Thirdspace-moving", "command": "node orchestrator/process/journeys/verify-j006-five-creative-modes.mjs"}],
+      "receipt": "orchestrator/program/receipts/J-006.json"
+    }
+  ]
+}
