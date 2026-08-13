@@ -1,6 +1,23 @@
 # Decision Log
 
 ```text
+ID: DEC-022
+Date: 2026-08-13
+Stage: 2-contract（确认②）→ 3-design
+Type: user-confirmation
+Decision: 用户在 `X-09-CONTRACT` 范围预算 A/B 工件中正式选择 B 案，并以此完成确认②。媒措Moving保留完整的五类创作与商业闭环合同，允许本次 scope envelope 采用 `0 个新域 / 2 项持久化结构 / 12 个新或变更操作 / 0 个新 role`；其中包含 Growth 零售泛化的 6 个操作，以及 Moving 的权益接入、旧项目迁移、生成前权益校验、多 take、风险扫描和导出完整性校验 6 个本地变更。该选择不授权新增邀请佣金、第二套钱包、链动可信 Webhook 或逐任务 AI 钱包账本。
+Rationale: A 案会使已确认的 `FR-010/012/013/014/022` 与 `J-006` 无法在同一 BUILD 范围内成立；B 案的每个超标操作均有 HARD/宪法锚点、具体删减故障和现有代码复用反证，且不新增业务域或角色。完整保留这些窄接口，才能同时兑现五类创作能力完善与现有 Growth 渠道充值计费闭环。
+Pattern-Ref: PAT-004（跨项目权威继续采用契约优先，不直连数据库）
+Asset-Ref: none（本决定是范围豁免，不新增可复用资产）
+Source: 用户 2026-08-13 会话选择“B”；`orchestrator/SCOPE_OPTIONS_X-09-CONTRACT.md`
+Affected Artifacts: SERVICE_CONTRACT.md, SERVICE_CONTRACT.review.md, orchestrator/SCOPE_LEDGER.md, orchestrator/SCOPE_OPTIONS_X-09-CONTRACT.md, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md
+Invalidates: A 案收缩到仅商业闭环并回 PLAN 删改相关 FR/Journey 的路径
+Owner: user
+Revisit Trigger: 同一“媒措Moving商业闭环”FR 家族出现第 3 次范围豁免，或用户要求新增域、角色、佣金、链动自动支付回调、逐任务钱包账本
+Status: active
+```
+
+```text
 ID: DEC-020
 Date: 2026-08-13
 Stage: 1-plan（确认①）→ 2-contract

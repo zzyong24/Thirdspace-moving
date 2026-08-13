@@ -25,7 +25,7 @@ Electron main（主机能力、安全存储、Activity/Growth 客户端、进程
 
 | 房间 | 物理位置 | 责任 | 不拥有 |
 | --- | --- | --- | --- |
-| Moving renderer | `src-0811/dist/`；当前为无 sourcemap 的发行 bundle，后续可维护源码位置由 CONTRACT 决定 | 页面、对话/任务/产物/权益投影展示、用户意图 | provider 密钥、license 真相、钱包真相、直接主机命令 |
+| Moving renderer | `src-0811/renderer/`（CONTRACT 选定的新可维护 React 源目标）；`src-0811/dist/` 现有无 sourcemap 发行 bundle 仅作迁移期行为 oracle | 页面、对话/任务/产物/权益投影展示、用户意图 | provider 密钥、license 真相、钱包真相、直接主机命令 |
 | Electron main / preload | `src-0811/electron/` | IPC、safeStorage、Activity/Growth 安全客户端、Codex/engine 子进程、运行时路径 | 复制 Growth/Activity 数据库、伪造成功状态 |
 | Moving engine | `src-0811/engine/` | 图片/视频/音频任务、taskNo 恢复、媒体处理、项目原子写 | Electron UI、商业订单、license 期限 |
 | Skills | `src-0811/skills/`, `src-0811/project-skill-rules.json` | `universal` 与四类垂直创作编排、候选方案和工具调用 | 直接修改 Growth/Activity 权威状态 |
@@ -62,6 +62,8 @@ Electron main（主机能力、安全存储、Activity/Growth 客户端、进程
 ## 4. 当前基线与重构约束
 
 - `src-0811/dist` 是约 859KB 的压缩发行 bundle、无 sourcemap；它可运行，但不是长期可维护前端源码。`HARD-001` 必须在 CONTRACT 选择“取得源码”或“可复现重建并保持能力”的路径。
+- `HARD-001` 的 CONTRACT 路径已选定：在 `src-0811/renderer/` 建立可维护 React 源，复用现有 preload、Electron main、engine 与 Skills；现有 `dist/` 只作为行为/视觉对照，不直接长期打补丁。首个 UI BUILD 切片必须先证明五入口、项目打开和现有 IPC 能力不丢失。
+- Growth 软件零售采用一个配置驱动 `SoftwareRetailProgram` 泛化现有 CreatorOS 服务；`storeSlug=moving` 与独立商品绑定，旧 CreatorOS 路由保留兼容 alias，不复制第二套订单/码池。
 - 现有画布是 React Flow 的流程/资产/产物浏览器，具备缩放/平移/视口保存，但节点不可任意拖拽连线。本计划完善浏览与真实产物联动，不引入通用节点编辑域。
 - `GenerationTask` 已有 taskNo/原子状态基线；多 take 需要在同一任务/产物账本上扩展，禁止另建平行真相。
 - 现有引擎把部分“积分”近似成人民币成本；目标 Growth 采用 units 与聚合用量。界面和合同必须先统一语义，再接商业状态。

@@ -16,3 +16,5 @@
 {"ts":"2026-07-16T15:09:54.241Z","actor":"taskctl","action":"complete","task":"T-020","evidence":"RESULT.md 三组实测 60fps 达标; Tauri 确认(DEC-007); Windows 6 项待验证清单留存; merge de63735→main 全量测试绿","sha_before":"d4fbded51341","sha_after":"fb2206074b42"}
 {"ts":"2026-08-13T10:01:47.577Z","actor":"taskctl","action":"start","task":"X-09-PLAN","sha_before":"22a1f2015829","sha_after":"b28cda804c7f"}
 {"ts":"2026-08-13T10:01:47.694Z","actor":"taskctl","action":"complete","task":"X-09-PLAN","evidence":"PRODUCT_PLAN_SPEC.review.md PASS[REV:195dd2012ac6]; orchestrator/GATE_X-09_PLAN.md; DEC-020 用户确认","sha_before":"b28cda804c7f","sha_after":"beafa054dd94"}
+{"ts":"2026-08-13T10:25:16.804Z","actor":"taskctl","action":"start","task":"X-09-CONTRACT","sha_before":"beafa054dd94","sha_after":"c4935e664d76"}
+{"ts":"2026-08-13T11:07:05.769Z","actor":"taskctl","action":"complete","task":"X-09-CONTRACT","evidence":"PASS[REV:e211688c0025]; scope-budget exempted DEC-022; orphan-scan 0 errors; boundary-scan 0 new violations; reconcile 0 errors","sha_before":"bae81ab3f5fd","sha_after":"4a7faf9f251e"}
