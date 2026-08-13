@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "brandName": "媒措Moving",
+  "brandRef": "meicuo-moving",
+  "productKey": "meicuo-moving",
+  "projectKey": "moving",
+  "clientId": "moving.desktop",
+  "extensionKey": "moving.model-config",
+  "protocolVersion": "moving-commerce-runtime-v1",
+  "storeSlug": "moving",
+  "activityOrigin": "https://license.aitongban.cloud",
+  "activityPublicKeyBase64": "Tn9/DNG1gNNb2f33o9GAOyBL5hvS/8x0Fea3i//kYX0=",
+  "growthOrigin": "https://growth.aitongban.cloud",
+  "growthPublicKeyBase64": "cG3l6VkbAEENtr3ulPKufX9ajN57TWKZMM5gYDuE+WU=",
+  "growthKeyId": "growth-client-config-20260805-01"
+}

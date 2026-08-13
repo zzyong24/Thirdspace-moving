@@ -76,6 +76,7 @@ contextBridge.exposeInMainWorld("shotfun", {
       updater: true, // 官网更新清单检查 + 内置下载 + SHA256 验证 + 一键安装重启
       batchCenter: true, // 多剧/多集批量转绘、暂停续跑、诊断包
       license: true, // 复用官网卡密系统:激活、复验、到期状态
+      entitlement: true, // Activity授权 + Growth签名配置/钱包的脱敏组合投影
       scanCodePay: false,
     },
   }),
@@ -107,6 +108,7 @@ contextBridge.exposeInMainWorld("shotfun", {
   getLicenseDevice: () => ipcRenderer.invoke("license:device"),
   clearLicense: () => ipcRenderer.invoke("license:clear"),
   openLicensePurchase: () => ipcRenderer.invoke("license:purchase"),
+  entitlementBootstrap: (force) => ipcRenderer.invoke("entitlement:bootstrap", { force: !!force }),
   onLicenseChange: (cb) => {
     const h = (_e, v) => cb(v);
     ipcRenderer.on("license:changed", h);

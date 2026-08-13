@@ -7,7 +7,7 @@
 project:
   name: "媒措Moving"
   artifact_root: "."
-  current_stage: "3-design"
+  current_stage: "4-build"
   updated_at: "2026-08-13"
 
 stages:
@@ -73,12 +73,16 @@ stages:
         role: "implementation-baseline"
       - path: "PROJECT_CONTEXT.md"
         role: "task-zero-runtime-and-test-baseline"
+      - path: "orchestrator/BUILD_EVIDENCE_X-09_ENTITLEMENT_MOVING.md"
+        role: "moving-local-entitlement-evidence"
+      - path: "docs/build/evidence/x-09-entitlement-desktop-smoke.png"
+        role: "moving-electron-smoke-evidence"
     depends_on: ["2-contract", "3-design"]
     gate: "consistency-gates"                        # 片级门 = 13-tdd + 10-frontend-validation
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "Task Zero完成：0.8.11真实Electron可运行，业务回归21/21、治理测试及electron/engine全语法检查通过，测试器红线已实证；付费relay与跨项目生产旅程留到对应BUILD切片。"
+    notes: "Task Zero完成。X-09-ENTITLEMENT 的 Moving 本地切片已实现 Activity v3/Growth签名bootstrap、受管凭据安全存储与脱敏投影，专项10/10、当前工作树全量31/31并完成真实Electron冒烟；父任务仍等待Activity发布回执、Growth正式注册及staging真写真读，不得提前标完成。"
   "5-ship":
     status: "not-started"
     artifacts:

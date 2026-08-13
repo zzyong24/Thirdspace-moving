@@ -3,9 +3,14 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const {
+  ACTIVITY_TICKET_CONTRACT,
+  verifyActivityResponse,
+  verifyActivitySignedJson,
+} = require("./entitlement-bootstrap.cjs");
 
-const DEFAULT_VERIFY_URL = "https://api.fanziai.com/license/verify";
-const DEFAULT_PRODUCT = "xiaofan-dream-factory";
+const DEFAULT_ACTIVITY_ORIGIN = "https://license.aitongban.cloud";
+const DEFAULT_PROJECT_KEY = "moving";
 const DEFAULT_REVERIFY_MS = 60 * 1000;
 const DEFAULT_OFFLINE_GRACE_MS = 15 * 60 * 1000;
 const DEFAULT_CLOCK_TOLERANCE_MS = 2 * 60 * 1000;
@@ -55,25 +60,30 @@ function statusMessage(status) {
     expired: "卡密已到期，请输入新卡密",
     device_limit: "这张卡已绑定其他设备，请联系管理员解绑",
     disabled: "这张卡已被禁用，请联系管理员",
-    product_mismatch: "这张卡不适用于小梵梦工厂，请使用小梵梦工厂专用卡",
-    invalid_product: "当前软件版本无法验证授权，请更新后重试",
+    product_mismatch: "这张卡不适用于媒措Moving，请使用本产品专用激活码",
+    invalid_product: "当前媒措Moving版本无法验证授权，请更新后重试",
     offline_locked: "离线宽限已结束，请联网验证授权",
     clock_error: "检测到系统时间异常，请联网后重新验证",
     storage_error: "本机授权信息无法读取，请重新输入卡密",
   })[status] || "授权不可用，请重新激活";
 }
 
-function normalizeRemoteResult(body) {
-  const valid = !!(body && body.valid);
-  const allowed = new Set(["valid", "invalid", "expired", "device_limit", "disabled", "product_mismatch", "invalid_product"]);
-  const rawStatus = String((body && body.status) || (valid ? "valid" : "invalid"));
+function normalizeRemoteResult(body, httpStatus = 200) {
+  const valid = !!(body && (body.valid === true || (body.success === true && body.isActivated === true)));
+  const allowed = new Set(["valid", "invalid", "expired", "device_limit", "disabled", "product_mismatch", "invalid_product", "revoked"]);
+  const fallbackStatus = httpStatus === 403 ? "disabled" : httpStatus === 409 ? "device_limit" : httpStatus === 410 ? "expired" : (valid ? "valid" : "invalid");
+  const rawStatus = String((body && body.status) || fallbackStatus);
   const status = allowed.has(rawStatus) ? rawStatus : (valid ? "valid" : "invalid");
-  const expireAt = Number(body && body.expireAt);
+  const numericExpireAt = Number(body && body.expireAt);
+  const parsedExpireAt = typeof (body && body.expiresAt) === "string" ? Date.parse(body.expiresAt) : NaN;
+  const expireAt = Number.isFinite(numericExpireAt) ? numericExpireAt : parsedExpireAt;
   return {
     valid,
     status,
     expireAt: Number.isFinite(expireAt) && expireAt > 0 ? expireAt : null,
-    plan: body && body.plan ? String(body.plan) : "",
+    plan: body && (body.plan || body.licenseMode || body.license_mode) ? String(body.plan || body.licenseMode || body.license_mode) : "",
+    channelRef: body && body.channelRef ? String(body.channelRef) : "",
+    graceSeconds: Number.isSafeInteger(body && body.graceSeconds) ? body.graceSeconds : null,
     message: body && body.message ? String(body.message) : "",
   };
 }
@@ -83,7 +93,8 @@ function createLicenseService(options = {}) {
   if (!statePath) throw new Error("license statePath is required");
   const safeStorage = options.safeStorage;
   const fetchImpl = options.fetchImpl || global.fetch;
-  const verifyUrl = options.verifyUrl || DEFAULT_VERIFY_URL;
+  const activityOrigin = String(options.activityOrigin || DEFAULT_ACTIVITY_ORIGIN).replace(/\/$/, "");
+  const activityPublicKeyBase64 = String(options.activityPublicKeyBase64 || "");
   const now = options.now || (() => Date.now());
   const getRawDeviceIdentity = options.getRawDeviceIdentity || readRawDeviceIdentity;
   const reverifyMs = Number(options.reverifyMs) || DEFAULT_REVERIFY_MS;
@@ -91,7 +102,7 @@ function createLicenseService(options = {}) {
   const clockToleranceMs = Number(options.clockToleranceMs) || DEFAULT_CLOCK_TOLERANCE_MS;
   const requestTimeoutMs = Number(options.requestTimeoutMs) || 15000;
   const appVersion = String(options.appVersion || "unknown");
-  const product = String(options.product || DEFAULT_PRODUCT);
+  const projectKey = String(options.projectKey || options.product || DEFAULT_PROJECT_KEY);
   const mirrorPaths = Array.isArray(options.mirrorPaths)
     ? options.mirrorPaths.map((item) => path.resolve(String(item))).filter((item) => item !== path.resolve(statePath))
     : [];
@@ -170,11 +181,14 @@ function createLicenseService(options = {}) {
       status: String(access.status || state.status || (state.encryptedCode ? "invalid" : "none")),
       expireAt: Number(state.expireAt) || null,
       plan: state.plan ? String(state.plan) : "",
+      channelRef: state.channelRef ? String(state.channelRef) : "",
+      licenseMode: state.licenseMode ? String(state.licenseMode) : (state.plan ? String(state.plan) : ""),
       deviceId: state.deviceId ? String(state.deviceId) : "",
       lastVerifyAt: Number(state.lastVerifyAt) || null,
       offline: !!access.offline,
       offlineGraceUntil: Number(state.lastVerifyAt) ? Number(state.lastVerifyAt) + offlineGraceMs : null,
       codePresent: !!state.encryptedCode,
+      projectKey,
       note: access.note ? String(access.note) : "",
     };
   }
@@ -185,27 +199,24 @@ function createLicenseService(options = {}) {
     return value;
   }
 
-  async function verifyOnline(code, deviceId) {
+  function nonce() {
+    return crypto.randomBytes(24).toString("base64url");
+  }
+
+  async function activityPost(route, body) {
     if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法联网验证");
+    if (!activityPublicKeyBase64) throw new Error("授权验签材料尚未就绪");
+    const requestUrl = `${activityOrigin}${route}`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
     try {
-      const response = await fetchImpl(verifyUrl, {
+      const response = await fetchImpl(requestUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ code, device: deviceId, product, appVersion }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
-      let body = null;
-      try { body = await response.json(); } catch { body = null; }
-      if (!response.ok) {
-        const remoteMessage = body && body.message ? String(body.message) : `HTTP ${response.status}`;
-        throw new Error(remoteMessage);
-      }
-      const result = normalizeRemoteResult(body || {});
-      let serverAt = NaN;
-      try { serverAt = Date.parse(response.headers && response.headers.get("date")); } catch {}
-      return { ...result, serverAt: Number.isFinite(serverAt) ? serverAt : now() };
+      return { response, requestUrl };
     } catch (error) {
       if (error && error.name === "AbortError") throw new Error("验证超时，请检查网络后重试");
       throw error;
@@ -214,12 +225,60 @@ function createLicenseService(options = {}) {
     }
   }
 
+  async function verifyOnline(code, deviceId, action = "status") {
+    const challenge = nonce();
+    const route = action === "activate" ? "/api/license/activate" : "/api/license/status";
+    const { response, requestUrl } = await activityPost(route, {
+      projectKey,
+      code,
+      machineId: deviceId,
+      nonce: challenge,
+    });
+    const verified = await verifyActivitySignedJson({
+      response,
+      requestUrl,
+      publicKeyBase64: activityPublicKeyBase64,
+      now: new Date(now()),
+    });
+    const body = verified.value && typeof verified.value === "object" ? verified.value : {};
+    if (body.nonce !== challenge) throw new Error("授权服务响应无法验证，请稍后重试");
+    const result = normalizeRemoteResult(body, verified.status);
+    let serverAt = NaN;
+    try { serverAt = Date.parse(response.headers && response.headers.get("x-license-date")); } catch {}
+    return { ...result, serverAt: Number.isFinite(serverAt) ? serverAt : now() };
+  }
+
+  async function requestConfigTicket() {
+    const state = readState();
+    const deviceId = await getDeviceId();
+    let code;
+    try { code = decryptCode(state); }
+    catch { throw new Error("本机授权信息无法读取，请重新激活"); }
+    if (!code) throw new Error("请先激活媒措Moving");
+    const challenge = nonce();
+    const { response, requestUrl } = await activityPost("/api/license/client-config-tickets", {
+      contractVersion: ACTIVITY_TICKET_CONTRACT,
+      projectKey,
+      code,
+      machineId: deviceId,
+      nonce: challenge,
+    });
+    return verifyActivityResponse({
+      response,
+      requestUrl,
+      expectedNonce: challenge,
+      publicKeyBase64: activityPublicKeyBase64,
+      now: new Date(now()),
+    });
+  }
+
   async function runCheck(force = false) {
     const localNow = now();
     let state = readState();
     const deviceId = await getDeviceId();
     state.deviceId = deviceId;
     const clockRollback = Number(state.lastObservedAt) > 0 && localNow + clockToleranceMs < Number(state.lastObservedAt);
+    const identityMismatch = state.projectKey !== projectKey;
     state.lastObservedAt = Math.max(Number(state.lastObservedAt) || 0, localNow);
 
     if (!state.encryptedCode) {
@@ -236,7 +295,7 @@ function createLicenseService(options = {}) {
       return emit(state, { allowed: false, status: "storage_error", note: statusMessage("storage_error") });
     }
 
-    const due = force || clockRollback || state.status !== "valid" || !state.lastVerifyAt || localNow - Number(state.lastVerifyAt) >= reverifyMs;
+    const due = force || identityMismatch || clockRollback || state.status !== "valid" || !state.lastVerifyAt || localNow - Number(state.lastVerifyAt) >= reverifyMs;
     const locallyExpired = !!state.expireAt && estimatedServerNow(state, localNow) >= Number(state.expireAt);
     if (!due && !locallyExpired) {
       state = saveState(state);
@@ -249,8 +308,11 @@ function createLicenseService(options = {}) {
         state = {
           ...state,
           status: "valid",
+          projectKey,
           expireAt: remote.expireAt,
           plan: remote.plan || state.plan || "",
+          licenseMode: remote.plan || state.licenseMode || "",
+          channelRef: remote.channelRef || state.channelRef || "",
           lastVerifyAt: localNow,
           lastServerAt: remote.serverAt,
           lastObservedAt: localNow,
@@ -270,7 +332,7 @@ function createLicenseService(options = {}) {
       return emit(state, { allowed: false, status: remote.status, note: remote.message || statusMessage(remote.status) });
     } catch (error) {
       const elapsed = state.lastVerifyAt ? localNow - Number(state.lastVerifyAt) : Number.POSITIVE_INFINITY;
-      const withinGrace = !clockRollback && state.status === "valid" && elapsed >= 0 && elapsed <= offlineGraceMs && !locallyExpired;
+      const withinGrace = !identityMismatch && !clockRollback && state.status === "valid" && elapsed >= 0 && elapsed <= offlineGraceMs && !locallyExpired;
       if (withinGrace) {
         state = saveState(state);
         return emit(state, { allowed: true, status: "valid", offline: true, note: "网络暂不可用，当前处于 15 分钟离线宽限期" });
@@ -301,7 +363,7 @@ function createLicenseService(options = {}) {
     if (code.length > 160) return { ok: false, message: "卡密格式不正确" };
     const deviceId = await getDeviceId();
     try {
-      const remote = await verifyOnline(code, deviceId);
+      const remote = await verifyOnline(code, deviceId, "activate");
       if (!remote.valid) return { ok: false, message: remote.message || statusMessage(remote.status), status: remote.status };
       const localNow = now();
       const current = readState();
@@ -309,10 +371,13 @@ function createLicenseService(options = {}) {
         ...current,
         encryptedCode: encryptCode(code),
         encryption: "electron-safe-storage",
+        projectKey,
         deviceId,
         status: "valid",
         expireAt: remote.expireAt,
         plan: remote.plan || "",
+        licenseMode: remote.plan || "",
+        channelRef: remote.channelRef || "",
         lastVerifyAt: localNow,
         lastServerAt: remote.serverAt,
         lastObservedAt: localNow,
@@ -326,7 +391,7 @@ function createLicenseService(options = {}) {
   }
 
   async function clear() {
-    const state = saveState({ deviceId: await getDeviceId(), status: "none", lastObservedAt: now() });
+    const state = saveState({ projectKey, deviceId: await getDeviceId(), status: "none", lastObservedAt: now() });
     for (const candidatePath of [`${statePath}.bak`, ...mirrorPaths.map((item) => `${item}.bak`)]) {
       try { fs.rmSync(candidatePath, { force: true }); } catch {}
     }
@@ -345,12 +410,12 @@ function createLicenseService(options = {}) {
     timer = null;
   }
 
-  return { activate, checkAccess, clear, getDeviceId, start, stop, verifyOnline, readState };
+  return { activate, checkAccess, clear, getDeviceId, requestConfigTicket, start, stop, verifyOnline, readState };
 }
 
 module.exports = {
-  DEFAULT_VERIFY_URL,
-  DEFAULT_PRODUCT,
+  DEFAULT_ACTIVITY_ORIGIN,
+  DEFAULT_PROJECT_KEY,
   DEFAULT_REVERIFY_MS,
   DEFAULT_OFFLINE_GRACE_MS,
   createLicenseService,

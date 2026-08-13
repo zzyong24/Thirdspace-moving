@@ -27,6 +27,10 @@ const { resolveWorkspaceLink } = require("./workspace-links.cjs");
 const { resolveWorkbenchConfig } = require("./workbench-config.cjs");
 const { createLicenseService } = require("./license-service.cjs");
 const { prepareLicenseStorage } = require("./license-paths.cjs");
+const { createEntitlementBootstrap, createGrowthClient } = require("./entitlement-bootstrap.cjs");
+const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
+const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
+const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
 const { buildCodexSpawnSpec } = require("./codex-spawn.cjs");
 const { probeCodexRuntime, probeExecutable } = require("./runtime-probe.cjs");
@@ -57,6 +61,9 @@ let mainWindow = null; // 最近获得焦点的窗口(托盘/兜底锚点用);�
 let tray = null;
 let _quitting = false;
 let licenseService = null;
+let entitlementService = null;
+let managedCredentialStore = null;
+let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
 // 对话框锚定到发起它的窗口(多窗口时不再全锚到第一个窗口)
@@ -349,9 +356,11 @@ class CodexClient {
     for (const s of ["imagegen", "openai-docs", "plugin-creator", "skill-creator", "skill-installer"]) {
       try { fs.rmSync(path.join(codexHome, "skills", ".system", s), { recursive: true, force: true }); } catch {}
     }
-    // 优先级:显式传入的 key > 登录账号拿到的生成令牌 > 环境变量。正常流程用户只登录,不碰 key。
-    const apiKey = cfg.apiKey || (authState && authState.genToken) || process.env.RELAY_API_KEY || "";
-    if (!apiKey) throw new Error("没有可用的生成令牌:请先在侧栏登录中转站账号(若已登录仍报错,到网页控制台创建一个 API 令牌后重新登录)");
+    // 正式路径优先使用 Growth 受管凭证；旧中转站登录仅作存量兼容。
+    const runtimeAccess = resolveManagedRuntimeAccess(cfg);
+    const apiKey = runtimeAccess.apiKey;
+    cfg = { ...cfg, baseUrl: runtimeAccess.baseUrl, model: runtimeAccess.model || cfg.model };
+    if (!apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
     // 生成引擎路径 + 工作目录(codex 在这里跑命令、落产物)
     const engineDir = resolveEngineDir();
@@ -1073,12 +1082,23 @@ function parseLastJsonLine(text) {
   for (const line of lines) { try { return JSON.parse(line); } catch {} }
   return null;
 }
+function resolveManagedRuntimeAccess(cfg = {}) {
+  return resolveRuntimeAccess({
+    config: cfg,
+    defaults: DEFAULT_CONFIG,
+    managedCredential: managedCredentialStore && managedCredentialStore.load("omnihi-main"),
+    projection: managedRuntimeProjection,
+    accountToken: authState && authState.genToken,
+    environmentToken: process.env.RELAY_API_KEY,
+  });
+}
 function batchEnvironment(root) {
   const cfg = readJsonSafe(CONFIG_PATH) || {};
+  const access = resolveManagedRuntimeAccess(cfg);
   return {
     ...process.env,
-    FANZI_BASE_URL: cfg.baseUrl || DEFAULT_CONFIG.baseUrl || "",
-    FANZI_KEY: (authState && authState.genToken) || process.env.RELAY_API_KEY || "",
+    FANZI_BASE_URL: access.baseUrl,
+    FANZI_KEY: access.apiKey,
     SHOTFUN_WORK_DIR: root,
     SHOTFUN_VIDEO_MODEL: cfg.videoModel || "",
     PYTHONUTF8: "1",
@@ -1251,7 +1271,7 @@ ipcMain.handle("batch:openDiagnostic", (_e, payload) => {
   } catch { return false; }
 });
 
-// ---- 软件卡密：使用 api.fanziai.com 卡密后台，按软件产品隔离。 ----
+// ---- 媒措Moving 商业权益：Activity 管授权，Growth 管签名配置与 AI 钱包。 ----
 // 到期/禁用时只阻止新任务，并给批量队列写 pauseRequested；已经提交到上游的在途图片/视频
 // 继续收尾，避免用户已经付费的请求被粗暴中断。
 let licenseBlockApplied = false;
@@ -1287,16 +1307,54 @@ const licenseStorage = prepareLicenseStorage({
   appDataDir: app.getPath("appData"),
   currentUserDataDir: app.getPath("userData"),
 });
+const PRODUCT_IDENTITY = loadProductIdentity();
 licenseService = createLicenseService({
   statePath: licenseStorage.statePath,
   mirrorPaths: [licenseStorage.mirrorPath],
   safeStorage,
-  product: "xiaofan-dream-factory",
-  appVersion: `xiaofan-dream-factory/${app.getVersion()}`,
+  activityOrigin: PRODUCT_IDENTITY.activityOrigin,
+  activityPublicKeyBase64: PRODUCT_IDENTITY.activityPublicKeyBase64,
+  projectKey: PRODUCT_IDENTITY.projectKey,
+  appVersion: `${PRODUCT_IDENTITY.productKey}/${app.getVersion()}`,
   onChange: (state) => {
     applyLicenseBlock(state);
     broadcastAll("license:changed", state);
   },
+});
+const growthClient = createGrowthClient({ origin: PRODUCT_IDENTITY.growthOrigin });
+const entitlementCachePath = path.join(app.getPath("userData"), "entitlement", "client-config.json");
+managedCredentialStore = createManagedCredentialStore({
+  filePath: path.join(app.getPath("userData"), "managed-credentials", "omnihi-main.json"),
+  safeStorage,
+});
+async function syncManagedCredential({ ticket, bundle }) {
+  const service = Array.isArray(bundle?.extensions)
+    ? bundle.extensions.flatMap((entry) => Array.isArray(entry?.payload?.services) ? entry.payload.services : [])
+      .find((entry) => entry?.id === "omnihi-main" && entry?.credential?.source === "activation_managed")
+    : null;
+  if (!service) return { linked: false, availableUnits: null, referenceId: null };
+  const response = await growthClient.fetchManagedCredential({ ticket, serviceId: "omnihi-main" });
+  if (response?.contractVersion !== "growth-managed-model-credential-v1" || response?.serviceId !== "omnihi-main" || response?.credential?.type !== "api_key" || !response?.credential?.token) {
+    throw new Error("Growth 返回的受管模型凭证无法验证");
+  }
+  managedCredentialStore.save("omnihi-main", response.credential);
+  return {
+    linked: true,
+    availableUnits: null,
+    referenceId: typeof response.referenceId === "string" ? response.referenceId : null,
+  };
+}
+entitlementService = createEntitlementBootstrap({
+  identity: PRODUCT_IDENTITY,
+  clientVersion: app.getVersion(),
+  growthOrigin: PRODUCT_IDENTITY.growthOrigin,
+  growthPublicKeyBase64: PRODUCT_IDENTITY.growthPublicKeyBase64,
+  growthKeyId: PRODUCT_IDENTITY.growthKeyId,
+  cachePath: entitlementCachePath,
+  licenseStatus: (force) => licenseService.checkAccess(!!force),
+  requestConfigTicket: () => licenseService.requestConfigTicket(),
+  fetchBundle: (input) => growthClient.fetchBundle(input),
+  readWallet: syncManagedCredential,
 });
 
 async function requireLicenseAccess(action) {
@@ -1312,8 +1370,19 @@ ipcMain.handle("license:status", async (_e, force) => licenseService.checkAccess
 ipcMain.handle("license:activate", async (_e, code) => licenseService.activate(code));
 ipcMain.handle("license:refresh", async () => licenseService.checkAccess(true));
 ipcMain.handle("license:device", async () => ({ deviceId: await licenseService.getDeviceId() }));
-ipcMain.handle("license:clear", async () => licenseService.clear());
-ipcMain.handle("license:purchase", async () => { await shell.openExternal("https://api.fanziai.com/"); return true; });
+ipcMain.handle("license:clear", async () => {
+  await licenseService.clear();
+  managedCredentialStore.clear();
+  managedRuntimeProjection = null;
+  try { fs.rmSync(entitlementCachePath, { force: true }); } catch {}
+  return true;
+});
+ipcMain.handle("license:purchase", async () => { await shell.openExternal(`${PRODUCT_IDENTITY.growthOrigin}/store/${PRODUCT_IDENTITY.storeSlug}`); return true; });
+ipcMain.handle("entitlement:bootstrap", async (_e, input) => {
+  const result = await entitlementService.bootstrap({ force: !!(input && input.force) });
+  managedRuntimeProjection = result.bundle || null;
+  return result;
+});
 
 // 路径契约(带 projectId;兼容旧的直接传字符串 projectId)
 ipcMain.handle("get_project_paths", (_e, arg) => projPaths(rootForProject(typeof arg === "object" && arg ? arg.projectId : arg)));
@@ -1581,11 +1650,11 @@ ipcMain.handle("project_run_redraw_canvas_action", async (_e, payload) => {
         const engineDir = resolveEngineDir();
         const root = rootForProject(payload && payload.projectId); // P0-05:按传入 projectId 定位,不用全局活跃
         const args = ["redraw-canvas-action.mjs", "--dir", root, "--action", (payload && payload.action) || "", "--payload", JSON.stringify((payload && payload.payload) || {})];
-        const apiKey = (authState && authState.genToken) || process.env.RELAY_API_KEY || "";
         const cfgNow = readJsonSafe(CONFIG_PATH) || {};
+        const access = resolveManagedRuntimeAccess(cfgNow);
         // ★用随包 node 跑脚本,不能用 process.execPath——打包后那是应用 exe,会拉起第二个应用而不是跑脚本(客户机实锤)
         const child = spawn(resolveNodeExe(), args.map((a, i) => (i === 0 ? path.join(engineDir, a) : a)), {
-          windowsHide: true, env: { ...process.env, FANZI_BASE_URL: cfgNow.baseUrl || "", FANZI_KEY: apiKey, SHOTFUN_WORK_DIR: root, SHOTFUN_IMAGE_MODEL: cfgNow.imageModel || DEFAULT_IMAGE_MODEL, PYTHONUTF8: "1" },
+          windowsHide: true, env: { ...process.env, FANZI_BASE_URL: access.baseUrl, FANZI_KEY: access.apiKey, SHOTFUN_WORK_DIR: root, SHOTFUN_IMAGE_MODEL: cfgNow.imageModel || DEFAULT_IMAGE_MODEL, PYTHONUTF8: "1" },
         });
         let out = "", err = "";
         child.stdout.on("data", (d) => (out += d));
@@ -1643,9 +1712,10 @@ ipcMain.handle("get_runtime_diagnostics", async () => {
         if (r.ok) return { label, ok: true, version: "本机 whisper" };
       }
       const asrModel = cfg.asrModel || "whisper-1";
-      const apiKey = String(cfg.apiKey || (authState && authState.genToken) || process.env.RELAY_API_KEY || "");
+      const access = resolveManagedRuntimeAccess(cfg);
+      const apiKey = access.apiKey;
       const cloud = await probeCloudAsrAvailability({
-        baseUrl: cfg.baseUrl || DEFAULT_CONFIG.baseUrl,
+        baseUrl: access.baseUrl,
         apiKey,
         model: asrModel,
       });
@@ -1667,8 +1737,9 @@ const _relayModelsCaches = new Map();
 const RELAY_MODELS_CACHE_TTL = 600000;
 function relayModelsContext() {
   const cfg = readJsonSafe(CONFIG_PATH) || {};
-  const base = String(cfg.baseUrl || DEFAULT_CONFIG.baseUrl).replace(/\/v1\/?$/, "");
-  const apiKey = String(cfg.apiKey || (authState && authState.genToken) || process.env.RELAY_API_KEY || "");
+  const access = resolveManagedRuntimeAccess(cfg);
+  const base = String(access.baseUrl).replace(/\/v1\/?$/, "");
+  const apiKey = access.apiKey;
   return { cfg, base, apiKey, cacheKey: relayCatalogCacheKey(base, authState && authState.userId, apiKey) };
 }
 function clearRelayModelCaches() {
@@ -2205,9 +2276,13 @@ ipcMain.handle("codex:start", async (_e, cfg) => {
       const c0 = readJsonSafe(CONFIG_PATH) || {};
       authState = { base: c0.baseUrl || DEFAULT_CONFIG.baseUrl, userId: 0, username: "dev", displayName: "开发模式", cookies: {}, genToken: c0.apiKey || process.env.RELAY_API_KEY || "" };
     }
-    if (!authState || !(authState.genToken || (cfg && cfg.apiKey) || process.env.RELAY_API_KEY)) {
-      throw new Error("未登录:请先登录中转站账号再启动"); // ★主进程授权校验,不信 renderer 状态
+    let access = resolveManagedRuntimeAccess(cfg || {});
+    if (!access.apiKey) {
+      const entitlement = await entitlementService.bootstrap({ force: true });
+      managedRuntimeProjection = entitlement.bundle || null;
+      access = resolveManagedRuntimeAccess(cfg || {});
     }
+    if (!access.apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
     const existing = sessions.get(convId);
     const curRev = currentConfigRev();
     // 同会话已有活引擎(比如另一个窗口开着同一会话)且配置版本一致 → 直接复用,不重启不丢上下文。
@@ -2246,7 +2321,7 @@ ipcMain.handle("codex:send", async (_e, payload) => {
   const text = payload && typeof payload === "object" ? payload.text : payload;
   const c = sessions.get(convId);
   if (!c || !c.child) throw new Error("codex 尚未启动");
-  if (!authState) throw new Error("登录已失效,请重新登录后再发送"); // P0-06:主进程再授权,renderer 状态不作数
+  if (!resolveManagedRuntimeAccess(readJsonSafe(CONFIG_PATH) || {}).apiKey) throw new Error("当前会员模型配置已失效，请刷新授权后再发送");
   if (c.turnActive) throw new Error("这个会话的上一条任务仍在后台执行；切换窗口不会重交，请等待完成或先停止任务");
   return await c.send(text);
 });
