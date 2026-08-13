@@ -55,16 +55,16 @@ function readRawDeviceIdentity() {
 
 function statusMessage(status) {
   return ({
-    none: "请输入卡密激活软件",
-    invalid: "卡密无效，请检查后重试",
-    expired: "卡密已到期，请输入新卡密",
+    none: "请输入激活码验证软件授权",
+    invalid: "激活码无效，请检查后重试",
+    expired: "激活码已到期，请输入新的激活码",
     device_limit: "这张卡已绑定其他设备，请联系管理员解绑",
     disabled: "这张卡已被禁用，请联系管理员",
     product_mismatch: "这张卡不适用于媒措Moving，请使用本产品专用激活码",
     invalid_product: "当前媒措Moving版本无法验证授权，请更新后重试",
     offline_locked: "离线宽限已结束，请联网验证授权",
     clock_error: "检测到系统时间异常，请联网后重新验证",
-    storage_error: "本机授权信息无法读取，请重新输入卡密",
+    storage_error: "本机授权信息无法读取，请重新输入激活码",
   })[status] || "授权不可用，请重新激活";
 }
 
@@ -359,8 +359,8 @@ function createLicenseService(options = {}) {
 
   async function activate(rawCode) {
     const code = String(rawCode || "").trim().toUpperCase();
-    if (!code) return { ok: false, message: "请输入卡密" };
-    if (code.length > 160) return { ok: false, message: "卡密格式不正确" };
+    if (!code) return { ok: false, message: "请输入激活码" };
+    if (code.length > 160) return { ok: false, message: "激活码格式不正确" };
     const deviceId = await getDeviceId();
     try {
       const remote = await verifyOnline(code, deviceId, "activate");

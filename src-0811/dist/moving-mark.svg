@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="媒措Moving">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="56" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9B72FF"/>
+      <stop offset="1" stop-color="#6541E8"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="17" fill="url(#bg)"/>
+  <path d="M17 42V22.5c0-3 2.4-5.5 5.5-5.5H27l5 9 5-9h4.5c3 0 5.5 2.4 5.5 5.5V42" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m31.8 31.5 4.4 4.4-4.4 4.4-4.4-4.4 4.4-4.4Z" fill="#fff"/>
+  <circle cx="50.5" cy="27" r="3" fill="#fff"/>
+  <circle cx="50.5" cy="37" r="3" fill="#fff"/>
+</svg>

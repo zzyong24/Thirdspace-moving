@@ -2248,7 +2248,7 @@ function armArtifactWatch(projectId) {
           const anyFocused = BrowserWindow.getAllWindows().some((w) => w.isFocused());
           if (c.notifyArtifacts && !anyFocused && Notification.isSupported() && Date.now() - _lastArtifactNotify > 30000) {
             _lastArtifactNotify = Date.now();
-            const n = new Notification({ title: "小梵梦工厂", body: "有新产物就绪,回来看看吧" });
+            const n = new Notification({ title: "媒措Moving", body: "有新产物就绪,回来看看吧" });
             n.on("click", () => { try { const w = BrowserWindow.getAllWindows()[0]; if (w) { w.show(); w.focus(); } } catch {} });
             n.show();
           }
@@ -2365,16 +2365,16 @@ function updateTray() {
   if (c.closeToTray && !tray) {
     try {
       const iconPath = [
-        path.join(APP_PATHS.codeRoot, "build-assets", "icon.ico"),
         path.join(APP_PATHS.codeRoot, "build-assets", "icon.png"),
+        path.join(APP_PATHS.codeRoot, "build-assets", "icon.ico"),
       ].find((p) => { try { return fs.existsSync(p); } catch { return false; } });
       // ★没有图标绝不建托盘:空图标托盘点不到,配合"关闭最小化到托盘"会让窗口凭空消失且无法找回(对抗审查实锤)。
       //   close 拦截只在 tray 真实存在时生效(见 createWindow),所以这里直接放弃即安全降级为"点 × 正常退出"。
       if (!iconPath) { console.log("[main] ⚠ 托盘图标缺失,关闭最小化到托盘不启用"); return; }
       tray = new Tray(iconPath);
-      tray.setToolTip("小梵梦工厂");
+      tray.setToolTip("媒措Moving");
       tray.setContextMenu(Menu.buildFromTemplate([
-        { label: "打开小梵梦工厂", click: () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } } },
+        { label: "打开媒措Moving", click: () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } } },
         { label: "退出", click: () => { _quitting = true; app.quit(); } },
       ]));
       tray.on("click", () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } });
@@ -2390,7 +2390,7 @@ function createWindow() {
   const win = new BrowserWindow({
     // 默认给三栏留出可工作的宽度；用户缩到较窄时前端会自动隐藏右工作区，绝不挤坏输入框。
     width: 1280, height: 800, minWidth: 860, minHeight: 560,
-    title: "小梵梦工厂",
+    title: "媒措Moving",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,

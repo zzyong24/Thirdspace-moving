@@ -31,7 +31,7 @@ test('legacy OpenCode provider stays isolated from the current 0.8.11 renderer',
   assert.equal(config.provider.fanziai, undefined);
 
   const currentIndex = fs.readFileSync(path.join(root, 'src-0811/dist/index.html'), 'utf8');
-  const bundleRef = currentIndex.match(/<script[^>]+src="\.\/([^"?]+)"/)?.[1];
+  const bundleRef = currentIndex.match(/<script[^>]+type="module"[^>]+src="\.\/([^"?]+)"/)?.[1];
   assert.ok(bundleRef, 'current renderer entry bundle must be discoverable from index.html');
   const renderer = fs.readFileSync(path.join(root, 'src-0811/dist', bundleRef), 'utf8');
   assert.doesNotMatch(renderer, /provider:"custom-openai"/);
