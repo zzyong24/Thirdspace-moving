@@ -22,6 +22,12 @@ CreatorOS 发布工程已完成考古并沉淀到 ThirdSpace；Moving 的文字 
 - 安装态：DMG 只读挂载，从挂载卷运行 `--package-smoke`，得到 `MOVING_PACKAGE_SMOKE_V1`、`ok=true`。
 - runtime layout：engine、skills、package、project rules、Codex、Node、FFmpeg、FFprobe 共 8/8 通过。
 
+### GitHub 首轮失败与纠正
+
+- 首轮 Windows x64 完整通过并上传：构建、unpacked 启动、NSIS 安装后启动、卸载、attestation。
+- 首轮 macOS 已生成 DMG，但 electron-builder 在 `pull_request` 事件自动跳过了配置中的 ad-hoc 重签；Fuses 修改后的 Electron 链接签名因此不再覆盖 bundle resources，`codesign --verify --deep --strict` 正确失败。
+- 纠正：仅在 macOS PR 的 DMG 构建步骤设置 `CSC_FOR_PULL_REQUEST=true`，恢复显式 `identity="-"` 的本地测试签名。该 job 不接收 Developer ID、更新私钥或其他 secret，仍标 `ad-hoc-test`。
+
 ## GitHub 验收合同
 
 - `verify` 使用 Node 22 + npm lockfile执行产品全量测试和保护 staging，不再运行失效的根项目 pnpm 模板。

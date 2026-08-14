@@ -38,6 +38,11 @@ jobs:
         run: npm test && npm run runtime:provision
 
       - name: Build protected DMG
+        env:
+          # electron-builder skips even an explicit ad-hoc identity on pull_request unless this is set.
+          # This job receives no signing/update secrets; it only restores a coherent local test signature
+          # after Electron Fuses modify the executable.
+          CSC_FOR_PULL_REQUEST: "true"
         run: npm run package:mac
 
       - name: Verify app signature, runtime, version and DMG launch
