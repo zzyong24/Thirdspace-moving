@@ -1,0 +1,38 @@
+{
+  "schema": "moving-qwen-asr-live-evidence/v1",
+  "taskId": "X-09-QWEN-ASR",
+  "observedAt": "2026-08-14T03:21:00-07:00",
+  "surface": "desktop-app",
+  "input": {
+    "durationSeconds": 3.080635,
+    "byteLength": 139952,
+    "language": "zh",
+    "paidAttempt": 1
+  },
+  "result": {
+    "schemaVersion": "asr.v1",
+    "language": "zh",
+    "segments": [
+      {
+        "start": 0,
+        "end": 4,
+        "text": "没错，千问语音转文字测试成功。",
+        "via": "asr-qwen"
+      }
+    ]
+  },
+  "growthWallet": {
+    "linked": true,
+    "offline": false,
+    "availableUnitsBefore": 157485,
+    "availableUnitsAfter": 132485,
+    "chargedUnits": 25000
+  },
+  "secretScan": {
+    "activityTicketIncluded": false,
+    "growthLeaseTokenIncluded": false,
+    "qwenTokenIncluded": false,
+    "brokerTokenIncluded": false,
+    "longLivedKeyIncluded": false
+  }
+}
