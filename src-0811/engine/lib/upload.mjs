@@ -1,7 +1,7 @@
-// 本地素材上传成公网 http(s) URL 的共享库(从 gen-video.mjs 的 uploadLocalAsset 抽出,供 analyze-video 的 upload 传输模式复用)。
-// gen-video.mjs 暂保留自己的内联副本不动(已 live 验过,避免回归);后续可在 review 下改成 import 本模块去重。
+// 本地素材上传成公网 http(s) URL 的共享库。
 //
-// 忠实性:端点候选链、白名单携带凭据、multipart/JSON base64 兜底、重试退避,全照 gen-video.mjs(即梵子 providerClient.ts:585)。
+// 固定调用 FANZI_UPLOAD_URL 或 base 同源 /media/upload;不猜测不存在的候选端点,
+// 不把文件转成 JSON base64 重发。瞬时失败有限重试,确定失败后熔断当前进程。
 // 安全:key 只发给「它本来就属于的站」(fanziai 及子域 / 与 base 同主机),其余裸传;错误信息只含端点+状态码,不含 header/key。
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
@@ -44,8 +44,6 @@ async function httpJson(method, url, { headers = {}, body, timeoutMs = 60000 } =
   }
 }
 
-function uniqueStrings(values) { return Array.from(new Set(values.filter(Boolean))); }
-
 // 上传时是否对该 uploadUrl 携带 Authorization(Bearer key)。梵子源 providerClient.ts:567 shouldSendUploadAuth。
 function shouldSendUploadAuth(uploadUrl, base) {
   const hostOf = (u) => { if (!u || !u.trim()) return ""; try { return new URL(u.trim()).hostname.toLowerCase(); } catch { return ""; } };
@@ -71,50 +69,42 @@ function deepFindPublicUrl(value, depth = 0) {
 }
 
 // 本地文件 → 公网 http(s) URL。base=FANZI_BASE_URL、key=FANZI_KEY。失败抛(错误只含端点+状态码)。
-// 端点候选:① {origin}/media/upload(自建图床,只收 file 字段) ② {base}/files ③ {base}/uploads ④ {base}/assets。
-export async function uploadLocalAsset(path, { base, key, cache } = {}) {
+export async function uploadLocalAsset(path, { base, key, cache, uploadUrl } = {}) {
   const store = cache instanceof Map ? cache : uploadLocalAsset._cache;
   const cached = store.get(path);
   if (cached) return cached;
   const cleanBase = (base || "").replace(/\/+$/, "");
-  const buf = await readFile(path);
-  const mime = mimeFromExt(path);
-  const kind = mime.startsWith("video/") ? "video" : "image";
-  const filename = basename(path) || "reference.png";
   let origin = "";
   try { origin = new URL(cleanBase).origin; } catch { origin = ""; }
-  const uploadUrls = uniqueStrings([...(origin ? [`${origin}/media/upload`] : []), `${cleanBase}/files`, `${cleanBase}/uploads`, `${cleanBase}/assets`]);
-  const errors = [];
-  for (const uploadUrl of uploadUrls) {
-    const isPlainFileHost = /\/media\/upload$/i.test(uploadUrl);
-    const sendAuth = shouldSendUploadAuth(uploadUrl, cleanBase);
-    const headers = { Accept: "application/json" };
-    if (sendAuth) headers.Authorization = `Bearer ${key}`;
-    let resp;
-    let url = "";
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const fd = new FormData();
-      if (!isPlainFileHost) { fd.set("purpose", "assistants"); fd.set("kind", kind); fd.set("mime", mime); }
-      fd.set("file", new Blob([buf], { type: mime }), filename);
-      resp = await httpJson("POST", uploadUrl, { headers, body: fd, timeoutMs: 240_000 });
-      url = resp.ok ? deepFindPublicUrl(resp.body) : "";
-      if (url) break;
-      if (!(resp.status === 0 || resp.status >= 500)) break;
-      if (attempt < 3) await sleep(400 * attempt);
+  const target = String(uploadUrl || process.env.FANZI_UPLOAD_URL || (origin ? `${origin}/media/upload` : "")).trim();
+  if (!target) throw new Error("未配置 FANZI_UPLOAD_URL,且无法从 FANZI_BASE_URL 推导同源 /media/upload");
+  const circuitError = uploadLocalAsset._failures.get(target);
+  if (circuitError) throw new Error(circuitError);
+
+  const buf = await readFile(path);
+  const mime = mimeFromExt(path);
+  const filename = basename(path) || "reference.png";
+  const sendAuth = shouldSendUploadAuth(target, cleanBase);
+  const headers = { Accept: "application/json" };
+  if (sendAuth) headers.Authorization = `Bearer ${key}`;
+  let resp;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const fd = new FormData();
+    fd.set("file", new Blob([buf], { type: mime }), filename);
+    resp = await httpJson("POST", target, { headers, body: fd, timeoutMs: 240_000 });
+    const url = resp.ok ? deepFindPublicUrl(resp.body) : "";
+    if (url) {
+      store.set(path, url);
+      return url;
     }
-    if (!url && resp && [400, 404, 405, 415, 422].includes(resp.status)) {
-      const jr = await httpJson("POST", uploadUrl, {
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: { filename, mime, kind, sizeBytes: buf.byteLength, base64: buf.toString("base64") },
-        timeoutMs: 240_000,
-      });
-      url = jr.ok ? deepFindPublicUrl(jr.body) : "";
-      resp = jr;
-    }
-    if (url) { store.set(path, url); return url; }
-    errors.push(`${uploadUrl} -> HTTP ${resp?.status ?? 0}${resp?.ok ? ",无 URL" : ""}${sendAuth ? "" : "(非白名单域·未携带凭据)"}`);
+    if (!(resp.status === 0 || resp.status >= 500)) break;
+    if (attempt < 3) await sleep(400 * attempt);
   }
-  throw new Error(`素材上传失败: ${errors.join("; ")}`);
+  const reason = `${target} -> HTTP ${resp?.status ?? 0}${resp?.ok ? ",响应中没有公网 URL" : ""}${sendAuth ? "" : "(非白名单域·未携带凭据)"}`;
+  const failure = `素材上传端点不可用,已熔断后续上传: ${reason}`;
+  uploadLocalAsset._failures.set(target, failure);
+  throw new Error(failure);
 }
 // 默认进程内缓存(同一路径只传一次)。调用方也可传自己的 Map。
 uploadLocalAsset._cache = new Map();
+uploadLocalAsset._failures = new Map();

@@ -28,8 +28,8 @@
 //
 // ─── 已移植的正规路径(原 TODO,2026-07-14 收口) ────────────────────────────────
 //   · 上传本地素材换公网 URL:本地参考图现在**先上传成公网 http(s) URL**再进请求体
-//       (uploadLocalAsset,忠实移植梵子 providerClient.ts:585 uploadAsset +
-//        :567 shouldSendUploadAuth 白名单)。上传失败才退回 data: URL 内联兜底(见 resolveRef)。
+//       (uploadLocalAsset,固定调用 FANZI_UPLOAD_URL 或同源 /media/upload +
+//        :567 shouldSendUploadAuth 白名单)。上传失败立即停止,不再退回超大 data: URL。
 //       治「本地图内联 base64 撑爆 900KB 请求体 → 退化成文生视频丢角色一致性」。
 //   · 轮询瞬断容错 + --resume-task:见下方轮询循环注释。治「一次 fetch failed 整段失败 →
 //       codex 重新提交同一段 → 双份扣费」。
@@ -37,11 +37,12 @@ import { writeFile, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { probe } from "./lib/ff.mjs"; // P1-03:下载后 ffprobe 校验真视频
-import { basename, dirname, extname } from "node:path";
+import { basename, dirname } from "node:path";
 import { updateGenerationTask, registerArtifact, readGenerationTasks } from "./lib/project-state.mjs"; // 可选工程态(仅 --state-dir + --unit-id 时写)
 import { assertVideoModelAccessible } from "./lib/model-access.mjs";
 import { applyRelayPricing, classifyVideoSubmitFailure, isBad, registryInfo, validateVideoRequest } from "./lib/task-registry.mjs";
 import { modelOverrideNotice, runtimeModelDecision } from "./lib/runtime-model-selection.mjs";
+import { uploadLocalAsset } from "./lib/upload.mjs";
 import { buildOmniHiVideoRequest, isOmniHiMediaBase, omniHiVideoJobUrl, omniHiVideoSubmitUrl } from "./lib/omnihi-video.mjs";
 
 // ─────────────────────────── CLI 参数 ───────────────────────────
@@ -306,121 +307,23 @@ function sizeFromVideoParams(ar, resolution) { // modelCapabilities.ts:750
   if (ar === "3:4") return `${shortSide}x${Math.round((shortSide * 4) / 3)}`;
   return `${shortSide}x${longSide}`;
 }
-// ─────────────────────────── 参考图解析(URL 直传 / 本地→先上传公网 URL) ───────────────────────────
-function mimeFromExt(p) {
-  const e = extname(p).toLowerCase();
-  return e === ".png" ? "image/png"
-    : e === ".jpg" || e === ".jpeg" ? "image/jpeg"
-    : e === ".webp" ? "image/webp"
-    : e === ".gif" ? "image/gif"
-    : e === ".bmp" ? "image/bmp"
-    : e === ".avif" ? "image/avif"
-    : e === ".mp4" || e === ".m4v" ? "video/mp4"
-    : e === ".mov" ? "video/quicktime"
-    : e === ".webm" ? "video/webm"
-    : "image/png";
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ★安全白名单:上传时是否对该 uploadUrl 携带 Authorization(Bearer key)。
-// 梵子源 providerClient.ts:567 shouldSendUploadAuth —— key 只发给「它本来就属于的站」:
-//   ① fanziai.com 及其子域;② 与 FANZI_BASE_URL 同主机。其余主机一律裸传(把 key 发第三方=凭据外泄面)。
-//   URL 解析失败一律不带(保守)。(梵子还有「用户显式 assetUploadUrl 同主机」第三分支 :580-581,本 CLI 无该配置项。)
-function shouldSendUploadAuth(uploadUrl) {
-  const hostOf = (u) => { if (!u || !u.trim()) return ""; try { return new URL(u.trim()).hostname.toLowerCase(); } catch { return ""; } };
-  const host = hostOf(uploadUrl);
-  if (!host) return false; // 解析失败:保守不带
-  if (host === "fanziai.com" || host.endsWith(".fanziai.com")) return true;
-  const baseHost = hostOf(base);
-  if (baseHost && host === baseHost) return true;
-  return false;
-}
-
-// 从上传响应体任意层挖公网 URL。梵子源 providerClient.ts:1566 deepFindPublicUrl(逐字端口)。
-function deepFindPublicUrl(value, depth = 0) {
-  if (depth > 6 || value == null) return "";
-  if (typeof value === "string") return /^https?:\/\//i.test(value.trim()) ? value.trim() : "";
-  if (Array.isArray(value)) { for (const item of value) { const f = deepFindPublicUrl(item, depth + 1); if (f) return f; } return ""; }
-  if (typeof value !== "object") return "";
-  const record = value;
-  const preferredKeys = ["url", "file_url", "fileUrl", "asset_url", "assetUrl", "public_url", "publicUrl", "download_url", "downloadUrl", "cdn_url", "cdnUrl"];
-  for (const k of preferredKeys) { const f = deepFindPublicUrl(record[k], depth + 1); if (f) return f; }
-  for (const item of Object.values(record)) { const f = deepFindPublicUrl(item, depth + 1); if (f) return f; }
-  return "";
-}
-
-// 本地图上传成公网 http(s) URL(Bug1 修复主体)。忠实移植梵子 providerClient.ts:585 uploadAsset:
-//   端点候选(:598-607):① {origin}/media/upload(国内自建图床,优先,只收 file 字段)
-//                        ② {base}/files ③ {base}/uploads ④ {base}/assets(multipart 字段 file + purpose/kind/mime)
-//   (梵子第②位还有 aiid 第三方图床 imageproxy.zhongzhuan.chat(:602-604),本 CLI 不移植:
-//    不把用户素材发第三方域,且该链路曾发生图床链腐 404。)
-//   瞬时失败(HTTP 0 / 5xx)每端点重试 3 次,400ms→800ms 线性退避(:631-648,RETRY_POLICIES.upload 等价)。
-//   multipart 被 400/404/405/415/422 拒 → 同端点再试一次 JSON base64(:649-659)。
-//   成功判定 = deepFindPublicUrl 从响应体挖到公网 URL(:644)。
-const uploadCache = new Map(); // 本地路径 → 已上传公网 URL(同一路径只传一次,--image/--images 重复引用不重复上传)
-async function uploadLocalAsset(path) {
-  const cached = uploadCache.get(path);
-  if (cached) return cached;
-  const buf = await readFile(path);
-  const mime = mimeFromExt(path);
-  const kind = mime.startsWith("video/") ? "video" : "image"; // 视频参考上传要标 kind=video
-  const filename = basename(path) || "reference.png";
-  let origin = "";
-  try { origin = new URL(base).origin; } catch { origin = ""; }
-  const uploadUrls = uniqueStrings([...(origin ? [`${origin}/media/upload`] : []), `${base}/files`, `${base}/uploads`, `${base}/assets`]);
-  const errors = [];
-  for (const uploadUrl of uploadUrls) {
-    const isPlainFileHost = /\/media\/upload$/i.test(uploadUrl); // 自建图床只收 file 字段,不要 purpose 等(梵子源 :619)
-    const sendAuth = shouldSendUploadAuth(uploadUrl);
-    const headers = { Accept: "application/json" };
-    if (sendAuth) headers.Authorization = `Bearer ${key}`;
-    let resp;
-    let url = "";
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      // FormData 每次 fetch 会被消费,须逐次重建。
-      const fd = new FormData();
-      if (!isPlainFileHost) { fd.set("purpose", "assistants"); fd.set("kind", kind); fd.set("mime", mime); } // 梵子源 :640
-      fd.set("file", new Blob([buf], { type: mime }), filename); // multipart 字段名 file(梵子源 :641)
-      resp = await httpJson("POST", uploadUrl, { headers, body: fd, timeoutMs: 240_000 }); // 240s=梵子默认 timeoutSeconds(:629)
-      url = resp.ok ? deepFindPublicUrl(resp.body) : "";
-      if (url) break;
-      if (!(resp.status === 0 || resp.status >= 500)) break; // 非瞬时错误(4xx)不重试(梵子源 :646)
-      if (attempt < 3) await sleep(400 * attempt);
-    }
-    // 某些接口要 JSON base64(multipart 给 400/404/405/415/422 时再试一次 JSON)。梵子源 :649-659。
-    if (!url && resp && [400, 404, 405, 415, 422].includes(resp.status)) {
-      const jr = await httpJson("POST", uploadUrl, {
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: { filename, mime, kind, sizeBytes: buf.byteLength, base64: buf.toString("base64") },
-        timeoutMs: 240_000,
-      });
-      url = jr.ok ? deepFindPublicUrl(jr.body) : "";
-      resp = jr;
-    }
-    if (url) { uploadCache.set(path, url); return url; }
-    // 失败信息只含端点+状态码,不含任何 header/key。非白名单域如实标注(梵子源 :661)。
-    errors.push(`${uploadUrl} -> HTTP ${resp?.status ?? 0}${resp?.ok ? ",无 URL" : ""}${sendAuth ? "" : "(非白名单域·未携带凭据)"}`);
-  }
-  throw new Error(`素材上传失败: ${errors.join("; ")}`);
-}
-
+// ─────────────────────────── 参考图解析(URL 直传 / 本地→先上传公网 URL) ───────────────────────────
 // 梵子对视频参考素材要求 http(s) / asset:// 公网地址(会拒 data: 与本地路径,见 validateVideoReferenceUrls :1497)。
 // Bug1 修复:本地路径 → **先上传成公网 http(s) URL**(uploadLocalAsset,梵子正规路径);
-//   上传失败才退回旧的 data: URL 内联兜底(小图仍可用;大图会被下方 900KB 请求体护栏如实拦下)。
+//   上传失败立即停止,禁止退回 data: URL 形成几十 MB 请求体。
 //   远程 URL / asset:// 原样直传,行为不变。
 async function resolveRef(value, label) {
   if (!value) return "";
   const v = value.trim();
   if (/^https?:\/\//i.test(v) || /^asset:\/\//i.test(v)) return v; // 公网/人像库直传
   try {
-    const url = await uploadLocalAsset(v);
+    const url = await uploadLocalAsset(v, { base, key });
     console.log(`[gen-video] ${label} 本地文件已上传成公网 URL: ${url}`);
     return url;
   } catch (e) {
-    console.warn(`[gen-video] ⚠ ${label} 上传失败(${e.message}),退回 data: URL 内联兜底;大图可能触发「请求体过大」。`);
-    const buf = await readFile(v);
-    return `data:${mimeFromExt(v)};base64,${buf.toString("base64")}`;
+    throw new Error(`${label} 上传失败: ${e.message}`);
   }
 }
 
