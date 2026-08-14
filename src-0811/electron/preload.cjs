@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld("codex", {
   me: () => ipcRenderer.invoke("auth:me"),
   logout: () => ipcRenderer.invoke("auth:logout"),
   rechargeUrl: (p) => ipcRenderer.invoke("auth:rechargeUrl", p),
+  openChannelCenter: () => ipcRenderer.invoke("auth:channelCenter"),
   openRegister: (baseUrl) => ipcRenderer.invoke("auth:openRegister", baseUrl),
   listSkills: () => ipcRenderer.invoke("codex:listSkills"),
   start: (cfg) => ipcRenderer.invoke("codex:start", cfg),

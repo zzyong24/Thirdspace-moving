@@ -225,7 +225,7 @@ test("bootstrap follows license -> ticket -> bundle -> wallet and never exposes 
   assert.equal(result.bundle.bundleVersion, 7);
   assert.deepEqual(result.bundle.connections, [{ id: "relay-text", serviceId: "omnihi-main", baseURL: "https://api.omnihi.ai/openai", apiFormat: "openai_chat" }]);
   assert.equal(result.bundle.models[0].model, "gpt-5.5");
-  assert.deepEqual(result.wallet, { linked: true, availableUnits: 250000, referenceId: "wallet_public_01" });
+  assert.deepEqual(result.wallet, { linked: true, availableUnits: 250000, referenceId: "wallet_public_01", channelCenterVisible: false });
   assert.equal(JSON.stringify(result).includes("secret-ticket"), false);
   assert.equal(JSON.stringify(result).includes("must-not-leak"), false);
 });

@@ -75,8 +75,14 @@ export async function assertModelAccessible({ base, key, model, timeoutMs = 10_0
 // 梵子官网的客户端契约已把视频统一到 /v1/videos；部分渠道在 pricing 中仍标 openai，
 // 那是上游兼容标签，不能据此把 Hailuo / Wan / KL Seedance 等真实视频模型拦掉。
 export async function assertVideoModelAccessible({ base, key, model, timeoutMs = 10_000 } = {}) {
+  let omniHiMedia = false;
+  try {
+    const url = new URL(String(base || ""));
+    omniHiMedia = url.hostname.toLowerCase() === "api.omnihi.ai"
+      && url.pathname.replace(/\/+$/, "") === "/media/v1";
+  } catch {}
   const [pricing, access] = await Promise.all([
-    fetchRelayPricing({ base, timeoutMs }),
+    omniHiMedia ? Promise.resolve([]) : fetchRelayPricing({ base, timeoutMs }),
     assertModelAccessible({ base, key, model, timeoutMs, attempts: 2 }),
   ]);
   const priceItem = pricing.find((entry) => String(entry?.model_name || "") === model) || null;

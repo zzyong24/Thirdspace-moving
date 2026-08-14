@@ -714,7 +714,9 @@ async function fetchSelf() {
       let entitlement = null;
       let entitlementError = "";
       try {
-        entitlement = await entitlementService.bootstrap({ force: false });
+        // 账户页必须回读 Growth 当前钱包与代理身份，不能被 bundle 的软缓存掩盖；
+        // 网络不可用时 bootstrap 仍按已签名缓存的离线规则降级。
+        entitlement = await entitlementService.bootstrap({ force: true });
         managedRuntimeProjection = entitlement.bundle || null;
       } catch (error) {
         entitlementError = String(error && error.message || error || "权益配置暂时不可用");
@@ -734,6 +736,7 @@ async function fetchSelf() {
         credits: Number.isSafeInteger(availableUnits) ? availableUnits : null,
         creditUnits: Number.isSafeInteger(availableUnits) ? availableUnits : null,
         walletLinked: entitlement?.wallet?.linked === true,
+        channelCenterVisible: entitlement?.wallet?.channelCenterVisible === true,
         entitlementOffline: entitlement?.offline === true,
         entitlementStale: entitlement?.stale === true,
         entitlementError,
@@ -850,6 +853,26 @@ ipcMain.handle("auth:rechargeUrl", async (_e, payload) => {
     return { success: true, opened: true, mode: String(created.flow || "portal") };
   } catch (e) {
     return { success: false, message: "打开 AI 额度中心失败: " + e.message };
+  }
+});
+
+ipcMain.handle("auth:channelCenter", async () => {
+  try {
+    await requireLicenseAccess("打开渠道中心");
+    const entitlement = await entitlementService.bootstrap({ force: true });
+    if (entitlement?.wallet?.channelCenterVisible !== true) {
+      return { success: false, message: "当前账户没有可用的代理身份" };
+    }
+    const target = new URL("/app/purchase", PRODUCT_IDENTITY.growthOrigin);
+    const growthOrigin = new URL(PRODUCT_IDENTITY.growthOrigin);
+    if (
+      target.protocol !== "https:" || target.origin !== growthOrigin.origin ||
+      target.pathname !== "/app/purchase"
+    ) return { success: false, message: "渠道中心入口无法验证" };
+    await shell.openExternal(target.toString());
+    return { success: true, opened: true };
+  } catch (e) {
+    return { success: false, message: "打开渠道中心失败: " + e.message };
   }
 });
 
@@ -1355,16 +1378,18 @@ async function syncManagedCredential({ ticket, bundle }) {
     ? bundle.extensions.flatMap((entry) => Array.isArray(entry?.payload?.services) ? entry.payload.services : [])
       .find((entry) => entry?.id === "omnihi-main" && entry?.credential?.source === "activation_managed")
     : null;
-  if (!service) return { linked: false, availableUnits: null, referenceId: null };
+  if (!service) return { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false };
   const response = await growthClient.fetchManagedCredential({ ticket, serviceId: "omnihi-main" });
   if (response?.contractVersion !== "growth-managed-model-credential-v1" || response?.serviceId !== "omnihi-main" || response?.credential?.type !== "api_key" || !response?.credential?.token) {
     throw new Error("Growth 返回的受管模型凭证无法验证");
   }
   managedCredentialStore.save("omnihi-main", response.credential);
+  const wallet = response && typeof response.wallet === "object" ? response.wallet : null;
   return {
-    linked: true,
-    availableUnits: null,
-    referenceId: typeof response.referenceId === "string" ? response.referenceId : null,
+    linked: wallet?.linked === true,
+    availableUnits: Number.isSafeInteger(wallet?.availableUnits) && wallet.availableUnits >= 0 ? wallet.availableUnits : null,
+    referenceId: typeof wallet?.referenceId === "string" ? wallet.referenceId : null,
+    channelCenterVisible: response?.partnerAccess?.channelCenterVisible === true,
   };
 }
 entitlementService = createEntitlementBootstrap({

@@ -13,6 +13,7 @@ test("Moving renderer exposes Growth entitlement and removes legacy login and fi
     "Growth 额度中心",
     "无需输入 API Key",
     "客户端不估算充值比例",
+    "渠道中心",
   ]) assert.match(renderer, new RegExp(expected));
 
   for (const forbidden of [
@@ -31,6 +32,10 @@ test("Moving main process opens one-time Growth credit portal and managed accoun
   assert.match(main, /\["\/credits\/connect", "\/credits\/launch"\]/);
   assert.match(main, /displayName: "媒措Moving 用户"/);
   assert.match(main, /models: Array\.isArray\(entitlement\?\.bundle\?\.models\)/);
+  assert.match(main, /channelCenterVisible: response\?\.partnerAccess\?\.channelCenterVisible === true/);
+  assert.match(main, /entitlementService\.bootstrap\(\{ force: true \}\)/);
+  assert.match(main, /ipcMain\.handle\("auth:channelCenter"/);
+  assert.match(main, /new URL\("\/app\/purchase", PRODUCT_IDENTITY\.growthOrigin\)/);
   assert.doesNotMatch(main, /ipcMain\.handle\("auth:rechargeUrl"[\s\S]{0,3000}\/api\/user\/pay/);
 });
 

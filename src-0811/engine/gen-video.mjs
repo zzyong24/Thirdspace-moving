@@ -42,6 +42,7 @@ import { updateGenerationTask, registerArtifact, readGenerationTasks } from "./l
 import { assertVideoModelAccessible } from "./lib/model-access.mjs";
 import { applyRelayPricing, classifyVideoSubmitFailure, isBad, registryInfo, validateVideoRequest } from "./lib/task-registry.mjs";
 import { modelOverrideNotice, runtimeModelDecision } from "./lib/runtime-model-selection.mjs";
+import { buildOmniHiVideoRequest, isOmniHiMediaBase, omniHiVideoJobUrl, omniHiVideoSubmitUrl } from "./lib/omnihi-video.mjs";
 
 // ─────────────────────────── CLI 参数 ───────────────────────────
 function arg(name, def) {
@@ -106,6 +107,7 @@ const requestHash = createHash("sha1").update(JSON.stringify({
 
 const base = (process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
 const key = process.env.FANZI_KEY || "";
+const omniHiMedia = isOmniHiMediaBase(base);
 let submitRequestStarted = false;
 
 class VideoPreflightError extends Error {
@@ -562,9 +564,22 @@ async function submitTask() {
   submitRequestStarted = true;
   const submitStartedMs = Date.now();
   await recordTaskState({ submittedAt: new Date(submitStartedMs).toISOString() });
-  const submitResp = await httpJson("POST", `${base}/videos`, {
+  const submitBody = omniHiMedia ? buildOmniHiVideoRequest({
+    model,
+    prompt,
+    duration: dur,
+    resolution,
+    aspectRatio,
+    generateAudio,
+    images: imgs,
+    firstImage: firstFrameUrl,
+    lastImage: lastFrameUrl,
+    videos: vidRefs,
+    audios: audioRefs,
+  }) : vbody;
+  const submitResp = await httpJson("POST", omniHiMedia ? omniHiVideoSubmitUrl(base) : `${base}/videos`, {
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: vbody,
+    body: submitBody,
     timeoutMs: 60_000,
   });
   ensureOk(submitResp, "createVideo");
@@ -627,9 +642,11 @@ async function main() {
   }
 
   // 轮询端点(站点统一 + 旧接口兜底)。梵子源 providerClient.ts:1533-1545 videoStatusEndpoints。
-  const pollEndpoints = uniqueStrings([`${base}/videos/${taskId}`, `${base}/video/generations/${taskId}`]);
+  const pollEndpoints = omniHiMedia
+    ? [omniHiVideoJobUrl(base, taskId)]
+    : uniqueStrings([`${base}/videos/${taskId}`, `${base}/video/generations/${taskId}`]);
   // 内容端点(succeeded 但无直链时的带鉴权兜底)。梵子源 :1547-1551 + :2303-2306。
-  const contentEndpoints = pollEndpoints.map((e) => (e.includes("?") ? e.replace("?", "/content?") : `${e}/content`));
+  const contentEndpoints = omniHiMedia ? [] : pollEndpoints.map((e) => (e.includes("?") ? e.replace("?", "/content?") : `${e}/content`));
 
   // ─── 轮询直到出结果 / 失败 / 超时。梵子源 providerClient.ts:2237 pollVideoTask ───
   // Bug2 修复:轮询**瞬时网络错误容错**——fetch failed/TypeError(httpJson 已归一成 status 0)、5xx、

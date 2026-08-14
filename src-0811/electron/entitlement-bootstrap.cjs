@@ -250,11 +250,12 @@ function projectBundle(bundle, identity) {
 }
 
 function projectWallet(wallet) {
-  if (!isRecord(wallet)) return { linked: false, availableUnits: null, referenceId: null };
+  if (!isRecord(wallet)) return { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false };
   return {
     linked: wallet.linked === true,
     availableUnits: Number.isSafeInteger(wallet.availableUnits) && wallet.availableUnits >= 0 ? wallet.availableUnits : null,
     referenceId: typeof wallet.referenceId === "string" ? wallet.referenceId : null,
+    channelCenterVisible: wallet.channelCenterVisible === true,
   };
 }
 
@@ -399,10 +400,10 @@ function createEntitlementBootstrap(options = {}) {
         cachedVersion,
         now: now(),
       });
-      let wallet = { linked: false, availableUnits: null, referenceId: null };
+      let wallet = { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false };
       if (typeof options.readWallet === "function") {
         try { wallet = projectWallet(await options.readWallet({ ticket: ticket.configAccessTicket, bundle })); }
-        catch { wallet = { linked: false, availableUnits: null, referenceId: null }; }
+        catch { wallet = { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false }; }
       }
       atomicWriteJson(cachePath, { schemaVersion: 1, checkedAt: now().toISOString(), bundle, wallet });
       return {

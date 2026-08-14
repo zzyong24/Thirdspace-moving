@@ -25,3 +25,7 @@
 {"ts":"2026-08-13T12:40:50.498Z","actor":"taskctl","action":"start","task":"X-09-ENTITLEMENT","sha_before":"4e1fc662e0cd","sha_after":"3deb9291f578"}
 {"ts":"2026-08-13T16:32:46.799Z","actor":"taskctl","action":"start","task":"X-09-COMMERCE-UI","sha_before":"3deb9291f578","sha_after":"e9da82297c38"}
 {"ts":"2026-08-14T03:42:54.531Z","actor":"taskctl","action":"start","task":"X-09","sha_before":"16ca7f8f7f0f","sha_after":"5eda2d527263"}
+{"ts":"2026-08-14T04:18:23.468Z","actor":"taskctl","action":"start","task":"X-09-TRANSACTION-READY","sha_before":"df84df8b203b","sha_after":"78fb7d66c6e9"}
+{"ts":"2026-08-14T04:18:23.569Z","actor":"taskctl","action":"start","task":"X-09-VIDEO-SMOKE","sha_before":"78fb7d66c6e9","sha_after":"44f458a99539"}
+{"ts":"2026-08-14T04:37:26.787Z","actor":"taskctl","action":"complete","task":"X-09-TRANSACTION-READY","evidence":"Growth 7241eff + 公网 /health/ready 200","sha_before":"44f458a99539","sha_after":"b088e4900b87"}
+{"ts":"2026-08-14T04:37:26.898Z","actor":"taskctl","action":"complete","task":"X-09-VIDEO-SMOKE","evidence":"docs/build/evidence/moving-seedance-2-smoke-2026-08-13.mp4 + 真实 task 回执","sha_before":"b088e4900b87","sha_after":"84b3990a63bd"}
