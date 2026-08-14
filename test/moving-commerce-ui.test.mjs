@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+
+const root = path.resolve(import.meta.dirname, "..");
+const renderer = fs.readFileSync(path.join(root, "src-0811/dist/assets/index-DIOpOktg.js"), "utf8");
+const main = fs.readFileSync(path.join(root, "src-0811/electron/main.cjs"), "utf8");
+
+test("Moving renderer exposes Growth entitlement and removes legacy login and fixed recharge UI", () => {
+  for (const expected of [
+    "媒措Moving",
+    "Growth 额度中心",
+    "无需输入 API Key",
+    "客户端不估算充值比例",
+  ]) assert.match(renderer, new RegExp(expected));
+
+  for (const forbidden of [
+    "小梵梦工厂",
+    "请输入用户名",
+    "请输入密码",
+    "¥1 ≈",
+    "选择套餐",
+    "自定义金额",
+  ]) assert.equal(renderer.includes(forbidden), false, forbidden);
+});
+
+test("Moving main process opens one-time Growth credit portal and managed account projection", () => {
+  assert.match(main, /createAiCreditLink/);
+  assert.match(main, /moving-credit-link:/);
+  assert.match(main, /\["\/credits\/connect", "\/credits\/launch"\]/);
+  assert.match(main, /displayName: "媒措Moving 用户"/);
+  assert.match(main, /models: Array\.isArray\(entitlement\?\.bundle\?\.models\)/);
+  assert.doesNotMatch(main, /ipcMain\.handle\("auth:rechargeUrl"[\s\S]{0,3000}\/api\/user\/pay/);
+});
+
+test("AI credit modal renders its message state instead of the React setter", () => {
+  assert.match(renderer, /p&&s\.jsx\(rp,\{tone:p\.startsWith\("已在"\)/);
+  assert.doesNotMatch(renderer, /h&&s\.jsx\(rp,\{tone:h\.startsWith\("已在"\)/);
+  assert.match(renderer, /Number\.isSafeInteger\(o\?\.creditUnits\)/);
+  assert.doesNotMatch(renderer, /Number\.isFinite\(Number\(o\?\.creditUnits\)\)/);
+});

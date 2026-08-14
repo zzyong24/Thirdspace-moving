@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification, safeStorage } = require("electron");
 Menu.setApplicationMenu(null); // 去掉 Electron 默认英文菜单栏(顺带消灭 Ctrl+R 误刷正在生成的回合 / DevTools 快捷键)
 const { spawn } = require("node:child_process");
+const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -660,7 +661,7 @@ async function consoleBase(base) {
   return st.serverAddress || base;
 }
 
-async function fetchSelf() {
+async function fetchLegacySelf() {
   // ★ DEV-ONLY 登录跳过(可逆, env 开关): SHOTFUN_SKIP_LOGIN=1 时伪造"已登录"让 renderer
   //   越过登录页。注意 authState 仍为空 → 真实 relay 调用(模型/生成)仍需真登录(X-08)。
   //   默认(无此 env)行为/Windows 分发完全不变。
@@ -702,6 +703,46 @@ async function fetchSelf() {
     // price 是“每 1 积分需支付多少元”；充值页必须按服务端实时比例展示，禁止写死。
     creditsPerYuan: st.price > 0 ? 1 / st.price : 1,
   };
+}
+
+async function fetchSelf() {
+  // 媒措Moving 的登录态来自 Activity 权益，不再要求用户额外登录模型中转站。
+  // Growth 只向主进程返回签名配置和受管凭证；renderer 只获得脱敏的会员、钱包与模型摘要。
+  if (licenseService) {
+    const license = await licenseService.checkAccess(false);
+    if (license && license.allowed) {
+      let entitlement = null;
+      let entitlementError = "";
+      try {
+        entitlement = await entitlementService.bootstrap({ force: false });
+        managedRuntimeProjection = entitlement.bundle || null;
+      } catch (error) {
+        entitlementError = String(error && error.message || error || "权益配置暂时不可用");
+      }
+      const availableUnits = entitlement?.wallet?.availableUnits;
+      return {
+        loggedIn: true,
+        managed: true,
+        username: "moving",
+        displayName: "媒措Moving 用户",
+        membership: (license.plan || license.licenseMode) === "TIME"
+          ? "年度会员"
+          : (license.plan || license.licenseMode) === "PERMANENT"
+            ? "永久会员"
+            : license.plan || license.licenseMode || "已激活",
+        expireAt: license.expireAt || null,
+        credits: Number.isSafeInteger(availableUnits) ? availableUnits : null,
+        creditUnits: Number.isSafeInteger(availableUnits) ? availableUnits : null,
+        walletLinked: entitlement?.wallet?.linked === true,
+        entitlementOffline: entitlement?.offline === true,
+        entitlementStale: entitlement?.stale === true,
+        entitlementError,
+        models: Array.isArray(entitlement?.bundle?.models) ? entitlement.bundle.models : [],
+        links: entitlement?.bundle?.links || {},
+      };
+    }
+  }
+  return fetchLegacySelf();
 }
 
 // P1-01:只挑「本 app 专用 + 启用(status===1)」的 token;★绝不回退选禁用/其它 token(禁用的会一直失败;别人的会误用)。
@@ -787,46 +828,28 @@ ipcMain.handle("auth:logout", async () => {
   return true;
 });
 
-// 充值:xunhu(虎皮椒)返回可直接打开的支付页 → shell.openExternal;
-// 其它情况(epay 需表单 POST / 未配在线支付)兜底打开网页控制台充值页。
+// 媒措Moving 的 AI 额度由 Growth 统一管理。每次点击都用 Activity 短票换取一次性
+// Growth 门户入口；完整 ticket 和 portal code 都不会进入 renderer 或本地日志。
 ipcMain.handle("auth:rechargeUrl", async (_e, payload) => {
   try {
-    if (!authState) return { success: false, message: "请先登录" };
-    const { base, cookies, userId } = authState;
-    const amount = Math.floor(Number(payload && payload.amount) || 0);
-    const info = await accountFetch(base, "/api/user/topup/info", { jar: cookies, userId });
-    const d = (info.data && info.data.success && info.data.data) || null;
-    if (d && d.enable_online_topup && Array.isArray(d.pay_methods) && d.pay_methods.length) {
-      const xunhu = d.pay_methods.find(
-        (m) => m && typeof m.type === "string" && (m.type === "xunhupay" || m.type.startsWith("xunhu_"))
-      );
-      const minTopup = Number(d.min_topup) || 1;
-      if (xunhu && amount > 0 && amount < minTopup) {
-        return { success: false, message: `充值金额不能小于 ${minTopup} 元` };
-      }
-      if (xunhu && amount >= minTopup) {
-        const pay = await accountFetch(base, "/api/user/pay", {
-          method: "POST",
-          body: { amount, payment_method: xunhu.type, top_up_code: "" },
-          jar: cookies, userId,
-        });
-        if (pay.data && pay.data.message === "success") {
-          const url = (pay.data.data && pay.data.data.open_url) || pay.data.url || "";
-          if (/^https?:\/\//i.test(url)) {
-            await shell.openExternal(url);
-            return { success: true, url, mode: "pay", opened: true };
-          }
-        } else if (pay.data && pay.data.message === "error") {
-          return { success: false, message: String(pay.data.data || "发起充值失败") };
-        }
-      }
-    }
-    const consoleUrl = (await consoleBase(base)) + "/console/topup";
-    if (!/^https?:\/\//i.test(consoleUrl)) return { success: false, message: "充值页地址无效" };
-    await shell.openExternal(consoleUrl);
-    return { success: true, url: consoleUrl, mode: "console", opened: true };
+    void payload;
+    const license = await requireLicenseAccess("打开 AI 额度中心");
+    if (!license.channelRef) return { success: false, message: "当前授权缺少渠道信息，请重新激活" };
+    const ticket = await licenseService.requestConfigTicket();
+    const created = await growthClient.createAiCreditLink({
+      ticket: ticket.configAccessTicket,
+      idempotencyKey: `moving-credit-link:${crypto.randomUUID()}`,
+    });
+    const target = new URL(String(created && created.verificationUrl || ""));
+    const growthOrigin = new URL(PRODUCT_IDENTITY.growthOrigin);
+    if (
+      target.protocol !== "https:" || target.origin !== growthOrigin.origin ||
+      !["/credits/connect", "/credits/launch"].includes(target.pathname)
+    ) return { success: false, message: "额度中心入口无法验证，请稍后重试" };
+    await shell.openExternal(target.toString());
+    return { success: true, opened: true, mode: String(created.flow || "portal") };
   } catch (e) {
-    return { success: false, message: "发起充值失败: " + e.message };
+    return { success: false, message: "打开 AI 额度中心失败: " + e.message };
   }
 });
 
@@ -1377,7 +1400,12 @@ ipcMain.handle("license:clear", async () => {
   try { fs.rmSync(entitlementCachePath, { force: true }); } catch {}
   return true;
 });
-ipcMain.handle("license:purchase", async () => { await shell.openExternal(`${PRODUCT_IDENTITY.growthOrigin}/store/${PRODUCT_IDENTITY.storeSlug}`); return true; });
+ipcMain.handle("license:purchase", async () => {
+  const verifiedPurchase = managedRuntimeProjection?.links?.purchase;
+  const fallback = new URL(`/app/store/${encodeURIComponent(PRODUCT_IDENTITY.storeSlug)}`, PRODUCT_IDENTITY.growthOrigin).toString();
+  await shell.openExternal(verifiedPurchase || fallback);
+  return true;
+});
 ipcMain.handle("entitlement:bootstrap", async (_e, input) => {
   const result = await entitlementService.bootstrap({ force: !!(input && input.force) });
   managedRuntimeProjection = result.bundle || null;
@@ -2041,6 +2069,19 @@ ipcMain.handle("recover_from_rollouts", () => {
 // ---- 账户消耗明细(new-api /api/log/self):累计消耗之外给一页页的用量流水 ----
 ipcMain.handle("auth:logs", async (_e, opts) => {
   try {
+    if (licenseService) {
+      const license = await licenseService.checkAccess(false);
+      if (license && license.allowed) {
+        return {
+          ok: true,
+          page: Math.max(1, Number(opts && opts.page) || 1),
+          total: 0,
+          items: [],
+          aggregateOnly: true,
+          message: "模型用量由 Growth 统一聚合，请在 AI 额度中心查看实时余额与充值记录",
+        };
+      }
+    }
     if (!authState) return { ok: false, message: "未登录" };
     const { base, cookies, userId } = authState;
     const p = Math.max(1, Number(opts && opts.page) || 1);

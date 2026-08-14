@@ -44,6 +44,33 @@ test("Growth client sends only bearer ticket and rejects redirects", async () =>
   assert.equal(requests[0].url.includes("clientId"), false);
 });
 
+test("Growth AI credit portal request keeps ticket out of URL and uses a closed POST", async () => {
+  const requests = [];
+  const client = createGrowthClient({
+    origin: "https://growth.aitongban.cloud",
+    fetchImpl: async (url, init) => {
+      requests.push({ url, init });
+      return new Response(JSON.stringify({
+        flow: "portal",
+        linkRef: "AIL-1",
+        verificationUrl: "https://growth.aitongban.cloud/credits/launch#one-time-code",
+        expiresAt: "2026-08-13T12:01:00.000Z",
+        expiresIn: 60,
+      }), { status: 201, headers: { "cache-control": "private, no-store", "content-type": "application/json" } });
+    },
+  });
+
+  const result = await client.createAiCreditLink({ ticket: "secret-ticket", idempotencyKey: "moving-credit-link-1" });
+  assert.equal(result.flow, "portal");
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://growth.aitongban.cloud/api/ai-credit-link-sessions");
+  assert.equal(requests[0].url.includes("secret-ticket"), false);
+  assert.equal(requests[0].init.method, "POST");
+  assert.equal(requests[0].init.body, "{}");
+  assert.equal(requests[0].init.headers.Authorization, "Bearer secret-ticket");
+  assert.equal(requests[0].init.headers["Idempotency-Key"], "moving-credit-link-1");
+});
+
 function rawPublicKey(publicKey) {
   return publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
 }

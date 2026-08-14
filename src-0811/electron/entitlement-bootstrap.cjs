@@ -301,12 +301,51 @@ function createGrowthClient(options = {}) {
     } finally { clearTimeout(timer); }
   }
 
+  async function post(route, ticket, body, idempotencyKey) {
+    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法访问 Growth");
+    const url = new URL(route, parsedOrigin);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
+    try {
+      const response = await fetchImpl(url.toString(), {
+        method: "POST",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${ticket}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": String(idempotencyKey || ""),
+        },
+        body: JSON.stringify(body || {}),
+      });
+      if (response.status >= 300 && response.status < 400) fail("CONFIG_INVALID", "配置服务返回了不受信任的跳转", false);
+      const bytes = await responseBytes(response);
+      let value;
+      try { value = JSON.parse(bytes.toString("utf8")); }
+      catch { fail("CONFIG_INVALID", "配置服务响应无法验证", true); }
+      if (!response.ok) {
+        const code = isRecord(value && value.error) ? String(value.error.code || "") : "";
+        if (response.status === 401 || response.status === 403) fail("LICENSE_REQUIRED", "当前授权无法打开额度中心", false);
+        fail(code || "CONFIG_STALE", "额度中心暂时不可用，请稍后重试", response.status >= 500);
+      }
+      const cacheControl = String(response.headers.get("cache-control") || "");
+      if (!/(?:^|,)\s*(?:private,\s*)?no-store(?:\s*,|$)/i.test(cacheControl)) {
+        fail("CONFIG_INVALID", "配置服务响应无法验证", false);
+      }
+      return value;
+    } finally { clearTimeout(timer); }
+  }
+
   return {
     fetchBundle({ ticket, clientVersion, accept }) {
       return get("/api/client-config/bundles/current", ticket, { clientVersion, accept: [accept] });
     },
     fetchManagedCredential({ ticket, serviceId }) {
       return get("/api/client-config/managed-credentials/current", ticket, { serviceId });
+    },
+    createAiCreditLink({ ticket, idempotencyKey }) {
+      return post("/api/ai-credit-link-sessions", ticket, {}, idempotencyKey);
     },
   };
 }
