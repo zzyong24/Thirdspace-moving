@@ -92,7 +92,7 @@ stages:
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "Task Zero完成。X-09-ENTITLEMENT 的 Moving 本地切片已实现 Activity v3/Growth签名bootstrap、受管凭据安全存储与脱敏投影，专项10/10、当前工作树全量31/31并完成真实Electron冒烟；父任务仍等待Activity发布回执、Growth正式注册及staging真写真读，不得提前标完成。DEC-026 的 v1.0 双端发布切片已通过 round-2 规格复审并完成本地实现/真实文字回读/macOS DMG安装态冒烟；GitHub同SHA双端回执仍待本任务分支 Actions。"
+    notes: "Task Zero完成。X-09-ENTITLEMENT 的 Moving 本地切片已实现 Activity v3/Growth签名bootstrap、受管凭据安全存储与脱敏投影，专项10/10、当前工作树全量31/31并完成真实Electron冒烟；父任务仍等待Activity发布回执、Growth正式注册及staging真写真读，不得提前标完成。DEC-026 的 v1.0 双端发布切片已通过 round-2 规格复审、本地实现/真实文字回读/macOS DMG安装态冒烟，并由 GitHub runs 31823556382/31823556410 取得同一 test merge SHA 的 macOS arm64 + Windows x64 安装态 success；正式平台证书仍未配置。"
   "5-ship":
     status: "not-started"
     artifacts:

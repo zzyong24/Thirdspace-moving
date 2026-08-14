@@ -90,6 +90,7 @@ node orchestrator/process/reconcile.mjs
 - 更新只信任本仓 GitHub Release 的 Ed25519 签名分平台清单，安装包另验平台、GitHub 仓库、大小和 SHA-256；旧 Xiaofan 更新权威已从发行代码移除。
 - 发布 staging 对 renderer 与 10 个关键模块做保守混淆，随后执行秘密扫描、ASAR、Embedded ASAR Integrity、OnlyLoadAppFromAsar 和 Electron Fuses；独立 Node runtime 使 `runAsNode` 可关闭。
 - 本机 61 项测试、发行 staging、秘密扫描全绿；macOS arm64 `.app` 和 DMG 挂载内 App 均真启动，8/8 runtime layout 通过。测试包为 ad-hoc 签名，不冒充 Developer ID/公证正式分发包。详细证据见 `docs/build/2026-08-14-X-10-moving-v1-dual-platform.md`。
+- GitHub 最终回读：head `55796f2` 的 `verify` run `31823556382` 与双端 `desktop-package` run `31823556410` 均 success；Windows 完成 NSIS 安装/启动/卸载，macOS 完成签名校验及 DMG 挂载内启动，两个 artifact 集合绑定同一 PR test merge SHA `103e18c`。正式 Developer ID/公证/Authenticode 仍未配置，当前交付为测试安装包。
 
 ## 变更纪律
 

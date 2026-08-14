@@ -28,7 +28,18 @@ CreatorOS 发布工程已完成考古并沉淀到 ThirdSpace；Moving 的文字 
 - 首轮 macOS 已生成 DMG，但 electron-builder 在 `pull_request` 事件自动跳过了配置中的 ad-hoc 重签；Fuses 修改后的 Electron 链接签名因此不再覆盖 bundle resources，`codesign --verify --deep --strict` 正确失败。
 - 纠正：仅在 macOS PR 的 DMG 构建步骤设置 `CSC_FOR_PULL_REQUEST=true`，恢复显式 `identity="-"` 的本地测试签名。该 job 不接收 Developer ID、更新私钥或其他 secret，仍标 `ad-hoc-test`。
 
-## GitHub 验收合同
+## GitHub 最终回执
+
+- PR head：`55796f2a0e87ac1b1caf730061844ff027c65f27`；PR test merge SHA：`103e18cd9154fc69c87944b195efbdc4599db181`。两个平台 artifact 绑定同一 test merge SHA。
+- `verify` run `31823556382`：success，39 秒；锁文件安装、61 项测试、保护 staging、秘密扫描、主进程语法全部通过。
+- `desktop-package` run `31823556410`：success。
+  - Windows x64 job `94842272130`：success，5分04秒；unpacked 启动、NSIS 安装后启动、卸载均通过。
+  - macOS arm64 job `94842272193`：success，5分44秒；ad-hoc 重签、`codesign --verify --deep --strict`、unpacked 启动、DMG 只读挂载内启动均通过。
+- Windows artifact `9228038182`：`moving-v1.0.0-windows-x64-103e18cd9154fc69c87944b195efbdc4599db181`，249,222,728 bytes。
+- macOS artifact `9228056173`：`moving-v1.0.0-macos-arm64-103e18cd9154fc69c87944b195efbdc4599db181`，316,857,907 bytes。
+- PR：`https://github.com/zzyong24/Thirdspace-moving/pull/1`。本任务未创建 tag/Release。
+
+## GitHub 验收合同（已执行）
 
 - `verify` 使用 Node 22 + npm lockfile执行产品全量测试和保护 staging，不再运行失效的根项目 pnpm 模板。
 - `desktop-package` 在同一 commit 上运行 `macos-14` arm64 和 `windows-2022` x64。
