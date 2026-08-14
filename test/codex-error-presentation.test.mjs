@@ -28,3 +28,13 @@ test("provider 402 is presented as a clear recharge action without endpoint deta
   assert.match(event.params.error.message, /请先充值后重试/);
   assert.doesNotMatch(event.params.error.message, /https:\/\/|unexpected status/);
 });
+
+test("generic upstream 400 is presented without raw gateway JSON", () => {
+  const event = presentCodexEvent({
+    method: "turn/failed",
+    params: { message: '{"error":{"code":"upstream_error","upstream_status":400,"message":"internal route"}}' },
+  });
+  assert.match(event.params.error.message, /文字模型服务暂时无法完成请求/);
+  assert.match(event.params.error.message, /本次失败未生成内容/);
+  assert.doesNotMatch(event.params.error.message, /upstream|\{"error"/i);
+});

@@ -28,26 +28,50 @@ function selectCodexResponsesModel(models, configuredModel) {
   return options.find((item) => isCodexResponsesModel(item.model)) || null;
 }
 
+function textModelOptions(models) {
+  return (Array.isArray(models) ? models : []).filter((item) => {
+    if (!item || typeof item.model !== "string" || !item.model.trim()) return false;
+    const kind = String(item.kind || "").trim().toLowerCase();
+    return !kind || kind === "default" || kind === "chat" || kind === "text" || kind === "text.generate";
+  });
+}
+
+function selectSignedTextModel(models, configuredModel) {
+  const options = textModelOptions(models);
+  const configured = String(configuredModel || "").trim().toLowerCase();
+  return (configured && options.find((item) => item.model.trim().toLowerCase() === configured))
+    || options.find((item) => item.isDefault)
+    || options[0]
+    || null;
+}
+
 function resolveManagedRuntimeAccess(options = {}) {
   const cfg = options.config || {};
   const defaults = options.defaults || {};
   const managed = options.managedCredential || null;
   const projection = options.projection || null;
-  const textConnection = projection?.connections?.find((item) => item.serviceId === "omnihi-main" && item.apiFormat === "openai_chat")
-    || projection?.connections?.find((item) => item.serviceId === "omnihi-main");
+  const textConnection = projection?.connections?.find((item) => {
+    return item?.serviceId === "omnihi-main" && ["openai_chat", "openai_responses"].includes(item.apiFormat);
+  });
   if (managed?.token && textConnection?.baseURL) {
-    const selectedModel = selectCodexResponsesModel(projection?.models, cfg.model);
+    const upstreamApiFormat = String(textConnection.apiFormat || "");
+    const requiresResponsesChatBridge = upstreamApiFormat === "openai_chat";
+    const selectedModel = requiresResponsesChatBridge
+      ? selectSignedTextModel(projection?.models, cfg.model)
+      : selectCodexResponsesModel(projection?.models, cfg.model);
     return {
       apiKey: managed.token,
       baseUrl: textConnection.baseURL,
       model: selectedModel?.model || "",
       wireApi: "responses",
+      upstreamApiFormat,
+      requiresResponsesChatBridge,
       modelError: selectedModel ? "" : "当前会员配置中没有可用于智能创作会话的文字模型，请联系管理员更新模型配置",
       managed: true,
     };
   }
   return {
-    apiKey: String(cfg.apiKey || options.accountToken || options.environmentToken || ""),
+    apiKey: String(options.accountToken || options.environmentToken || ""),
     baseUrl: String(cfg.baseUrl || defaults.baseUrl || ""),
     model: String(cfg.model || defaults.model || ""),
     wireApi: String(cfg.wireApi || defaults.wireApi || "responses"),
@@ -55,4 +79,9 @@ function resolveManagedRuntimeAccess(options = {}) {
   };
 }
 
-module.exports = { isCodexResponsesModel, resolveManagedRuntimeAccess, selectCodexResponsesModel };
+module.exports = {
+  isCodexResponsesModel,
+  resolveManagedRuntimeAccess,
+  selectCodexResponsesModel,
+  selectSignedTextModel,
+};

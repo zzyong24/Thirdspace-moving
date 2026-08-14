@@ -8,7 +8,7 @@ project:
   name: "媒措Moving"
   artifact_root: "."
   current_stage: "4-build"
-  updated_at: "2026-08-13"
+  updated_at: "2026-08-14"
 
 stages:
   "1-plan":
@@ -77,12 +77,22 @@ stages:
         role: "moving-local-entitlement-evidence"
       - path: "docs/build/evidence/x-09-entitlement-desktop-smoke.png"
         role: "moving-electron-smoke-evidence"
+      - path: "PRODUCT_SPEC.md"
+        role: "x-10-v1-release-delta"
+      - path: "PROJECT_CONTEXT.md"
+        role: "x-10-creatoros-research-and-packaging-baseline"
+      - path: "docs/specs/2026-08-14-X-10-moving-v1-dual-platform.md"
+        role: "x-10-v1-dual-platform-implementation-spec"
+      - path: "docs/build/2026-08-14-X-10-moving-v1-dual-platform.md"
+        role: "x-10-local-and-github-packaging-evidence"
+      - path: ".github/workflows/desktop-package.yml"
+        role: "x-10-same-sha-dual-platform-package-workflow"
     depends_on: ["2-contract", "3-design"]
     gate: "consistency-gates"                        # 片级门 = 13-tdd + 10-frontend-validation
     gate_status: "not-run"
     confirmation_required: false
     invalidated_by: []
-    notes: "Task Zero完成。X-09-ENTITLEMENT 的 Moving 本地切片已实现 Activity v3/Growth签名bootstrap、受管凭据安全存储与脱敏投影，专项10/10、当前工作树全量31/31并完成真实Electron冒烟；父任务仍等待Activity发布回执、Growth正式注册及staging真写真读，不得提前标完成。"
+    notes: "Task Zero完成。X-09-ENTITLEMENT 的 Moving 本地切片已实现 Activity v3/Growth签名bootstrap、受管凭据安全存储与脱敏投影，专项10/10、当前工作树全量31/31并完成真实Electron冒烟；父任务仍等待Activity发布回执、Growth正式注册及staging真写真读，不得提前标完成。DEC-026 的 v1.0 双端发布切片已通过 round-2 规格复审并完成本地实现/真实文字回读/macOS DMG安装态冒烟；GitHub同SHA双端回执仍待本任务分支 Actions。"
   "5-ship":
     status: "not-started"
     artifacts:

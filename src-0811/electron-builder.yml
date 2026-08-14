@@ -1,0 +1,62 @@
+appId: cloud.aitongban.moving
+productName: 媒措Moving
+copyright: Copyright © 2026 媒措Moving
+directories:
+  app: .release-app
+  output: release
+  buildResources: build-assets
+files:
+  - "**/*"
+asar: true
+asarUnpack:
+  - "engine/**/*"
+  - "skills/**/*"
+extraResources:
+  - from: runtime
+    to: runtime
+npmRebuild: false
+nodeGypRebuild: false
+electronLanguages:
+  - zh-CN
+  - en-US
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+mac:
+  icon: build-assets/icon.icns
+  identity: "-"
+  category: public.app-category.video
+  target:
+    - target: dmg
+      arch:
+        - arm64
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  artifactName: "Meicuo-Moving-${version}-mac-${arch}.${ext}"
+  extendInfo:
+    CFBundleDisplayName: 媒措Moving
+    CFBundleName: 媒措Moving
+    NSHumanReadableCopyright: Copyright © 2026 媒措Moving
+dmg:
+  title: "媒措Moving ${version}"
+  sign: false
+win:
+  icon: build-assets/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  requestedExecutionLevel: asInvoker
+  artifactName: "Meicuo-Moving-Setup-${version}-win-${arch}.${ext}"
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 媒措Moving
+  uninstallDisplayName: 媒措Moving

@@ -1,0 +1,115 @@
+name: desktop-package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-arm64:
+    name: macOS arm64 package and launch
+    runs-on: macos-14
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: src-0811
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src-0811/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify and provision arm64 runtime
+        run: npm test && npm run runtime:provision
+
+      - name: Build protected DMG
+        run: npm run package:mac
+
+      - name: Verify app signature, runtime, version and DMG launch
+        run: |
+          codesign --verify --deep --strict --verbose=2 "release/mac-arm64/媒措Moving.app"
+          "release/mac-arm64/媒措Moving.app/Contents/MacOS/媒措Moving" --package-smoke | tee release/macos-unpacked-smoke.log
+          grep -q 'MOVING_PACKAGE_SMOKE_V1' release/macos-unpacked-smoke.log
+          grep -q '"ok":true' release/macos-unpacked-smoke.log
+          bash scripts/smoke-macos-dmg.sh release/Meicuo-Moving-1.0.0-mac-arm64.dmg | tee release/macos-dmg-smoke.log
+
+      - name: Write honest build attestation
+        run: node scripts/create-build-attestation.mjs --artifact=release/Meicuo-Moving-1.0.0-mac-arm64.dmg --platform=darwin-arm64 --signing=ad-hoc-test --output=release/macOS-arm64.attestation.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moving-v1.0.0-macos-arm64-${{ github.sha }}
+          path: |
+            src-0811/release/Meicuo-Moving-1.0.0-mac-arm64.dmg
+            src-0811/release/macOS-arm64.attestation.json
+            src-0811/release/macos-*-smoke.log
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-x64:
+    name: Windows x64 package, install and launch
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: src-0811
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src-0811/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify and provision x64 runtime
+        run: npm test && npm run runtime:provision
+
+      - name: Build protected NSIS installer
+        run: npm run package:win
+
+      - name: Verify unpacked application launch
+        shell: pwsh
+        run: |
+          $exe = "release\win-unpacked\媒措Moving.exe"
+          $stdout = "release\windows-unpacked-smoke.log"
+          $stderr = "release\windows-unpacked-smoke.stderr.log"
+          $process = Start-Process -FilePath $exe -ArgumentList "--package-smoke" -Wait -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          $output = (Get-Content $stdout -Raw) + (Get-Content $stderr -Raw)
+          Write-Output $output
+          if ($process.ExitCode -ne 0 -or $output -notmatch "MOVING_PACKAGE_SMOKE_V1" -or $output -notmatch '"ok":true') { throw "Unpacked application smoke failed" }
+
+      - name: Install, launch and uninstall NSIS package
+        shell: pwsh
+        run: ./scripts/smoke-windows-installer.ps1 -InstallerPath "release\Meicuo-Moving-Setup-1.0.0-win-x64.exe" | Tee-Object -FilePath "release\windows-installed-smoke.log"
+
+      - name: Write honest build attestation
+        run: node scripts/create-build-attestation.mjs --artifact=release/Meicuo-Moving-Setup-1.0.0-win-x64.exe --platform=win32-x64 --signing=unsigned-test --output=release/Windows-x64.attestation.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moving-v1.0.0-windows-x64-${{ github.sha }}
+          path: |
+            src-0811/release/Meicuo-Moving-Setup-1.0.0-win-x64.exe
+            src-0811/release/Windows-x64.attestation.json
+            src-0811/release/windows-*-smoke*.log
+          if-no-files-found: error
+          retention-days: 14

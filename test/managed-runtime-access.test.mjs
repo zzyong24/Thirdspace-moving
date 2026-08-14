@@ -21,6 +21,8 @@ test("Growth managed runtime overrides legacy account and user-provided keys", (
     baseUrl: "https://api.omnihi.ai/openai",
     model: "gpt-5.5",
     wireApi: "responses",
+    upstreamApiFormat: "openai_chat",
+    requiresResponsesChatBridge: true,
     modelError: "",
     managed: true,
   });
@@ -36,7 +38,12 @@ test("legacy account token remains a compatibility fallback only when managed ac
   assert.equal(result.apiKey, "legacy-account-token");
 });
 
-test("Codex runtime skips a chat-completions-only default and selects a Responses-compatible model", () => {
+test("a plaintext renderer config key is never accepted as a runtime credential", () => {
+  const result = resolveManagedRuntimeAccess({ config: { apiKey: "renderer-must-not-control-secrets" } });
+  assert.equal(result.apiKey, "");
+});
+
+test("managed chat configuration keeps the signed default model and requests the local Responses-to-Chat bridge", () => {
   const result = resolveManagedRuntimeAccess({
     config: { model: "MiniMax-M3" },
     managedCredential: { token: "growth-managed-token" },
@@ -49,6 +56,25 @@ test("Codex runtime skips a chat-completions-only default and selects a Response
       ],
     },
   });
-  assert.equal(result.model, "gpt-5.6-terra");
+  assert.equal(result.model, "minimax-m3");
   assert.equal(result.wireApi, "responses");
+  assert.equal(result.upstreamApiFormat, "openai_chat");
+  assert.equal(result.requiresResponsesChatBridge, true);
+});
+
+test("managed Responses configuration selects a Responses-compatible model without a bridge", () => {
+  const result = resolveManagedRuntimeAccess({
+    config: { model: "gpt-5.6-terra" },
+    managedCredential: { token: "growth-managed-token" },
+    projection: {
+      connections: [{ serviceId: "omnihi-main", apiFormat: "openai_responses", baseURL: "https://api.omnihi.ai/openai" }],
+      models: [
+        { model: "minimax-m3", kind: "default", isDefault: true },
+        { model: "gpt-5.6-terra", kind: "default", isDefault: false },
+      ],
+    },
+  });
+  assert.equal(result.model, "gpt-5.6-terra");
+  assert.equal(result.upstreamApiFormat, "openai_responses");
+  assert.equal(result.requiresResponsesChatBridge, false);
 });

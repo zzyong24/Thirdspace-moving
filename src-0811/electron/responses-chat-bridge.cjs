@@ -1,0 +1,312 @@
+const crypto = require("node:crypto");
+const http = require("node:http");
+
+const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+
+function textFromContent(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return String(content ?? "");
+  const parts = [];
+  for (const part of content) {
+    if (typeof part === "string") parts.push(part);
+    else if (["input_text", "output_text", "text"].includes(part?.type)) parts.push(String(part.text || ""));
+    else if (part?.type === "input_image" && part.image_url) parts.push({ type: "image_url", image_url: { url: part.image_url } });
+  }
+  if (parts.every((part) => typeof part === "string")) return parts.join("");
+  return parts.map((part) => typeof part === "string" ? { type: "text", text: part } : part);
+}
+
+function buildChatCompletionRequest(request = {}) {
+  const messages = [];
+  if (request.instructions) messages.push({ role: "system", content: String(request.instructions) });
+  const input = typeof request.input === "string"
+    ? [{ role: "user", content: request.input }]
+    : (Array.isArray(request.input) ? request.input : []);
+  for (const item of input) {
+    if (item?.type === "function_call") {
+      messages.push({
+        role: "assistant",
+        content: null,
+        tool_calls: [{
+          id: String(item.call_id || item.id || crypto.randomUUID()),
+          type: "function",
+          function: { name: String(item.name || ""), arguments: String(item.arguments || "") },
+        }],
+      });
+      continue;
+    }
+    if (item?.type === "function_call_output") {
+      messages.push({ role: "tool", tool_call_id: String(item.call_id || ""), content: textFromContent(item.output) });
+      continue;
+    }
+    if (item?.role) messages.push({ role: String(item.role), content: textFromContent(item.content) });
+  }
+  const result = {
+    model: String(request.model || ""),
+    messages,
+    stream: request.stream !== false,
+  };
+  if (result.stream) result.stream_options = { include_usage: true };
+  if (Array.isArray(request.tools) && request.tools.length) {
+    result.tools = request.tools.filter((tool) => tool?.type === "function").map((tool) => ({
+      type: "function",
+      function: {
+        name: String(tool.name || tool.function?.name || ""),
+        description: String(tool.description || tool.function?.description || ""),
+        parameters: tool.parameters || tool.function?.parameters || { type: "object", properties: {} },
+        ...(tool.strict !== undefined || tool.function?.strict !== undefined
+          ? { strict: tool.strict ?? tool.function.strict }
+          : {}),
+      },
+    }));
+  }
+  if (request.tool_choice !== undefined) {
+    result.tool_choice = request.tool_choice?.type === "function" && request.tool_choice?.name
+      ? { type: "function", function: { name: request.tool_choice.name } }
+      : request.tool_choice;
+  }
+  if (request.temperature !== undefined) result.temperature = request.temperature;
+  if (request.top_p !== undefined) result.top_p = request.top_p;
+  if (request.max_output_tokens !== undefined) result.max_tokens = request.max_output_tokens;
+  return result;
+}
+
+function normalizeUsage(usage) {
+  if (!usage) return null;
+  return {
+    input_tokens: Number(usage.prompt_tokens || 0),
+    output_tokens: Number(usage.completion_tokens || 0),
+    total_tokens: Number(usage.total_tokens || 0),
+  };
+}
+
+function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomUUID().replace(/-/g, "")}` } = {}) {
+  const createdAt = Math.floor(Date.now() / 1000);
+  const messageId = `msg_${crypto.randomUUID().replace(/-/g, "")}`;
+  const output = [];
+  const toolCalls = new Map();
+  let text = "";
+  let usage = null;
+  let started = false;
+  let messageStarted = false;
+  let finished = false;
+
+  const response = (status) => ({
+    id: responseId,
+    object: "response",
+    created_at: createdAt,
+    status,
+    error: null,
+    incomplete_details: null,
+    instructions: null,
+    max_output_tokens: null,
+    model: String(model || ""),
+    output: output.map((item) => ({ ...item })),
+    output_text: text,
+    parallel_tool_calls: true,
+    previous_response_id: null,
+    reasoning: { effort: null, summary: null },
+    store: false,
+    temperature: null,
+    text: { format: { type: "text" } },
+    tool_choice: "auto",
+    tools: [],
+    top_p: null,
+    truncation: "disabled",
+    usage: status === "completed" ? (usage || { input_tokens: 0, output_tokens: 0, total_tokens: 0 }) : null,
+    user: null,
+    metadata: {},
+  });
+
+  function begin(events) {
+    if (started) return;
+    started = true;
+    events.push({ type: "response.created", response: response("in_progress") });
+  }
+
+  function beginMessage(events) {
+    if (messageStarted) return;
+    messageStarted = true;
+    const item = { id: messageId, type: "message", status: "in_progress", role: "assistant", content: [] };
+    output.push(item);
+    events.push({ type: "response.output_item.added", output_index: output.length - 1, item: { ...item } });
+    const part = { type: "output_text", text: "", annotations: [], logprobs: [] };
+    events.push({ type: "response.content_part.added", item_id: messageId, output_index: output.length - 1, content_index: 0, part });
+  }
+
+  function push(chunk = {}) {
+    if (finished) return [];
+    const events = [];
+    begin(events);
+    if (chunk.usage) usage = normalizeUsage(chunk.usage);
+    for (const choice of Array.isArray(chunk.choices) ? chunk.choices : []) {
+      const delta = choice?.delta || {};
+      const content = typeof delta.content === "string" ? delta.content : "";
+      if (content) {
+        beginMessage(events);
+        text += content;
+        events.push({
+          type: "response.output_text.delta",
+          item_id: messageId,
+          output_index: output.findIndex((item) => item.id === messageId),
+          content_index: 0,
+          delta: content,
+          logprobs: [],
+        });
+      }
+      for (const callDelta of Array.isArray(delta.tool_calls) ? delta.tool_calls : []) {
+        const index = Number(callDelta.index || 0);
+        let call = toolCalls.get(index);
+        if (!call) {
+          call = {
+            id: `fc_${crypto.randomUUID().replace(/-/g, "")}`,
+            type: "function_call",
+            status: "in_progress",
+            call_id: String(callDelta.id || `call_${crypto.randomUUID().replace(/-/g, "")}`),
+            name: "",
+            arguments: "",
+          };
+          toolCalls.set(index, call);
+          output.push(call);
+          events.push({ type: "response.output_item.added", output_index: output.length - 1, item: { ...call } });
+        }
+        if (callDelta.id) call.call_id = String(callDelta.id);
+        if (callDelta.function?.name) call.name += String(callDelta.function.name);
+        const args = String(callDelta.function?.arguments || "");
+        if (args) {
+          call.arguments += args;
+          events.push({
+            type: "response.function_call_arguments.delta",
+            item_id: call.id,
+            output_index: output.findIndex((item) => item.id === call.id),
+            delta: args,
+          });
+        }
+      }
+    }
+    return events;
+  }
+
+  function finish() {
+    if (finished) return [];
+    finished = true;
+    const events = [];
+    begin(events);
+    if (messageStarted) {
+      const index = output.findIndex((item) => item.id === messageId);
+      const item = output[index];
+      item.status = "completed";
+      item.content = [{ type: "output_text", text, annotations: [], logprobs: [] }];
+      events.push({ type: "response.output_text.done", item_id: messageId, output_index: index, content_index: 0, text, logprobs: [] });
+      events.push({ type: "response.content_part.done", item_id: messageId, output_index: index, content_index: 0, part: item.content[0] });
+      events.push({ type: "response.output_item.done", output_index: index, item: { ...item } });
+    }
+    for (const call of toolCalls.values()) {
+      const index = output.findIndex((item) => item.id === call.id);
+      call.status = "completed";
+      events.push({ type: "response.function_call_arguments.done", item_id: call.id, output_index: index, arguments: call.arguments });
+      events.push({ type: "response.output_item.done", output_index: index, item: { ...call } });
+    }
+    events.push({ type: "response.completed", response: response("completed") });
+    return events;
+  }
+
+  return { push, finish };
+}
+
+function upstreamChatUrl(baseUrl) {
+  const base = new URL(String(baseUrl || ""));
+  base.pathname = `${base.pathname.replace(/\/+$/, "")}/`;
+  return new URL("chat/completions", base).toString();
+}
+
+function sseWrite(response, event) {
+  response.write(`data: ${JSON.stringify(event)}\n\n`);
+}
+
+async function streamChatResponse(upstream, response, model) {
+  const translator = createChatStreamTranslator({ model });
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const chunk of upstream.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let split;
+    while ((split = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, split).trim();
+      buffer = buffer.slice(split + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      let parsed;
+      try { parsed = JSON.parse(data); } catch { continue; }
+      for (const event of translator.push(parsed)) sseWrite(response, event);
+    }
+  }
+  for (const event of translator.finish()) sseWrite(response, event);
+  response.end("data: [DONE]\n\n");
+}
+
+async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, fetchImpl = fetch } = {}) {
+  if (!upstreamBaseUrl || !upstreamToken) throw new Error("文字模型桥接配置不完整");
+  const authToken = crypto.randomBytes(32).toString("base64url");
+  const server = http.createServer(async (request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    if (request.method !== "POST" || request.url !== "/v1/responses") {
+      response.writeHead(404, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ error: { code: "not_found", message: "Not found" } }));
+      return;
+    }
+    if (request.headers.authorization !== `Bearer ${authToken}` || request.headers.origin) {
+      response.writeHead(401, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ error: { code: "unauthorized", message: "Unauthorized" } }));
+      return;
+    }
+    const chunks = [];
+    let size = 0;
+    try {
+      for await (const chunk of request) {
+        size += chunk.length;
+        if (size > MAX_REQUEST_BYTES) throw new Error("请求内容过大");
+        chunks.push(chunk);
+      }
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const controller = new AbortController();
+      request.once("aborted", () => controller.abort());
+      const upstream = await fetchImpl(upstreamChatUrl(upstreamBaseUrl), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${upstreamToken}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify(buildChatCompletionRequest(body)),
+        signal: controller.signal,
+      });
+      if (!upstream.ok || !upstream.body) {
+        response.writeHead(upstream.status || 502, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ error: { code: "upstream_unavailable", message: "文字模型服务暂时无法完成请求，请稍后重试" } }));
+        return;
+      }
+      response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+      await streamChatResponse(upstream, response, body.model);
+    } catch (error) {
+      if (response.headersSent) {
+        sseWrite(response, { type: "error", error: { code: "bridge_error", message: "文字模型服务暂时无法完成请求，请稍后重试" } });
+        response.end();
+      } else {
+        response.writeHead(error?.message === "请求内容过大" ? 413 : 400, { "Content-Type": "application/json" });
+        response.end(JSON.stringify({ error: { code: "invalid_request", message: error?.message === "请求内容过大" ? error.message : "请求格式无效" } }));
+      }
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  const origin = `http://127.0.0.1:${address.port}`;
+  return {
+    origin,
+    baseUrl: `${origin}/v1`,
+    authToken,
+    close: () => new Promise((resolve) => server.close(() => resolve())),
+  };
+}
+
+module.exports = { buildChatCompletionRequest, createChatStreamTranslator, createResponsesChatBridge };

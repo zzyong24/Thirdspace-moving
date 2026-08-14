@@ -1,6 +1,23 @@
 # Decision Log
 
 ```text
+ID: DEC-026
+Date: 2026-08-14
+Stage: 4-build（v1.0发布工程与双端交付）
+Type: user-confirmation
+Decision: 先考古 CreatorOS 的文字模型协议、品牌图标、机密加密、代码保护、自有更新权威和双端发布链并沉淀 ThirdSpace 知识库，再按 Electron 等价边界复刻到媒措Moving。首个发行 SemVer 统一为 1.0.0（用户文案可显示 v1.0）；更新不再访问原作者 fanziai/xiaofan 上游，固定为媒措Moving自有签名清单；最终实现目标是 GitHub 同一 commit 上 macOS Apple Silicon 与 Windows x64 双端工作流均产出经过安装后真启动验证的安装包。系统安全存储负责机密加密，混淆/ASAR只表述为提高静态读取与篡改成本；没有真实Developer ID/公证/Authenticode回执时不得宣称正式签名可分发。
+Rationale: 当前 400 来自受管 openai_chat 被客户端强制送 Responses；Dock显示通用Electron图标源于未打包；更新仍由原作者域名控制；runtime仅为本机绝对路径符号链接。CreatorOS 已证明协议按apiFormat分流、keychain/AES、分级代码变换、固定更新权威与安装态Gate是可复用模式，但其Tauri实现不能机械复制到Electron。
+Pattern-Ref: PAT-004（跨项目签名配置仍以合同为权威）
+Asset-Ref: ThirdSpace/03-知识/开发/20260814_CreatorOS桌面发布工程与Moving复刻基线.md；src-0811/build-assets/icon.png；src-0811/build-assets/icon.ico
+Source: 用户2026-08-14：“需要修好……先调研CreatorOS……形成知识库文档之后复刻……检查更新不要用上游……版本统一v1.0……GitHub跑通mac、windows双端打包工作流”
+Affected Artifacts: PRODUCT_SPEC.md, PROJECT_CONTEXT.md, orchestrator/CHANGE_IMPACT.md, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md, src-0811, .github/workflows
+Invalidates: 继续把受管文字模型强制走Responses；使用api.fanziai.com更新权威；只在开发机启动便宣称macOS交付；把ASAR/混淆宣传为不可破解加密；单端或未安装验证的artifact冒充双端完成
+Owner: user
+Revisit Trigger: 用户提供新的正式品牌资产/更新域名，或选择改变桌面框架、版本身份、签名分发策略
+Status: active
+```
+
+```text
 ID: DEC-025
 Date: 2026-08-13
 Stage: 4-build（Task Zero技术栈确认）

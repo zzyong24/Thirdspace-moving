@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "recheck",
+  "summary": "复审针对真实端点探针后的变更行：Codex 0.144.5 只支持 Responses，规格新增主进程 loopback Responses→Chat 桥及凭证隔离；同时把已闭合的独立 Node runtime、保守 renderer 变换、ad-hoc 测试签名与实际 runner/attestation 合同写实。按正确性、安全、数据完整性、可运维性和可测试性复核，未新增未销账问题。审核为同一主智能体约束审查，非独立模型复核。",
+  "findings": []
+}

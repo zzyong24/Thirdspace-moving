@@ -32,6 +32,7 @@ const { createEntitlementBootstrap, createGrowthClient } = require("./entitlemen
 const { createQwenAsrBroker, resolveQwenAsrRoute } = require("./qwen-asr-broker.cjs");
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
 const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
+const { createResponsesChatBridge } = require("./responses-chat-bridge.cjs");
 const { presentCodexEvent } = require("./codex-error-presentation.cjs");
 const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
@@ -70,6 +71,7 @@ let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
+const PACKAGE_SMOKE_MODE = process.argv.includes("--package-smoke");
 // 对话框锚定到发起它的窗口(多窗口时不再全锚到第一个窗口)
 function winOf(e) {
   try { const w = e && e.sender && BrowserWindow.fromWebContents(e.sender); if (w) return w; } catch {}
@@ -187,6 +189,7 @@ class CodexClient {
     this.lastUsedAt = Date.now(); // 空闲会话 LRU:达到进程上限时优先回收最久未使用者
     this.emittedImages = new Set();
     this.imgTimer = null;
+    this.responsesChatBridge = null;
     this.startedConfigRev = 0; // 启动这个引擎时用的 config.configRev(codex:start 复用判定 = 与磁盘现值比对)
   }
   _status(active) {
@@ -351,7 +354,7 @@ class CodexClient {
   }
   async start(cfg) {
     this.lastUsedAt = Date.now();
-    if (this.child) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
+    if (this.child || this.responsesChatBridge) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
     if (this.imgTimer) { clearInterval(this.imgTimer); this.imgTimer = null; }
     this.emittedImages = new Set();
     this.startedConfigRev = Number(cfg && cfg.configRev) || 0; // 记住本次启动用的配置版本(复用判定 + 回给前端存进 conv.threadConfigRev)
@@ -363,11 +366,23 @@ class CodexClient {
     }
     // 正式路径优先使用 Growth 受管凭证；旧中转站登录仅作存量兼容。
     const runtimeAccess = resolveManagedRuntimeAccess(cfg);
-    const apiKey = runtimeAccess.apiKey;
-    cfg = { ...cfg, baseUrl: runtimeAccess.baseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
+    let apiKey = runtimeAccess.apiKey;
+    let providerBaseUrl = runtimeAccess.baseUrl;
+    cfg = { ...cfg, baseUrl: providerBaseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
     if (!apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
     if (runtimeAccess.modelError) throw new Error(runtimeAccess.modelError);
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
+    // 当前 Codex 仅支持 Responses wire；Growth 若签发 openai_chat，则在主进程内启用随机鉴权的
+    // 127.0.0.1 协议桥。受管长期 token 只由桥持有，绝不交给 Codex 子进程或 renderer。
+    if (runtimeAccess.requiresResponsesChatBridge) {
+      this.responsesChatBridge = await createResponsesChatBridge({
+        upstreamBaseUrl: runtimeAccess.baseUrl,
+        upstreamToken: runtimeAccess.apiKey,
+      });
+      providerBaseUrl = this.responsesChatBridge.baseUrl;
+      apiKey = this.responsesChatBridge.authToken;
+      cfg = { ...cfg, baseUrl: providerBaseUrl, wireApi: "responses" };
+    }
     // 生成引擎路径 + 工作目录(codex 在这里跑命令、落产物)
     const engineDir = resolveEngineDir();
     // ★并行会话:工作目录=会话所属项目(创建时钉死),绝不读全局活跃——否则 A 项目会话后台跑着,
@@ -549,6 +564,9 @@ class CodexClient {
   }
   // 杀整棵进程树:win32 下 codex 是 cmd(chcp 包壳)的孙进程,child.kill() 只杀 cmd 会留孤儿 codex(P0-06)。
   _killTree() {
+    const bridge = this.responsesChatBridge;
+    this.responsesChatBridge = null;
+    if (bridge) { try { bridge.close(); } catch {} }
     const c = this.child;
     this.child = null;
     if (!c || c.pid == null) return;
@@ -925,6 +943,11 @@ ipcMain.handle("config:load", () => {
   let saved = {};
   let configDirty = false;
   try { saved = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8")) || {}; } catch {}
+  // v1.0 不再允许 renderer 配置或读取模型长期 Key；升级时清除旧版本遗留明文。
+  if (Object.prototype.hasOwnProperty.call(saved, "apiKey")) {
+    delete saved.apiKey;
+    configDirty = true;
+  }
   // 0.6.4 及更早版本写死的图片 SKU 已从实时目录下线。升级后自动迁移到当前在册兜底,
   // 并提升 configRev,确保仍在运行的老线程不会继续拿旧 {{IMAGE_MODEL}} 指令。
   const migration = migrateLegacyImageConfig(saved);
@@ -950,7 +973,8 @@ ipcMain.handle("config:load", () => {
 ipcMain.handle("config:save", (_e, cfg) => {
   try {
     // ★版本号服务端自增:renderer 传什么都以服务端为准(读现存 configRev,没有则 0,保存 +1)。
-    const incoming = cfg || {};
+    const incoming = { ...(cfg || {}) };
+    delete incoming.apiKey;
     const model = String(incoming.model || DEFAULT_CONFIG.model).trim();
     if (!model) return false;
     const requestedImage = String(incoming.imageModel || DEFAULT_CONFIG.imageModel).trim();
@@ -2169,16 +2193,19 @@ ipcMain.handle("report:openFolder", () => {
   shell.openPath(dir); return true;
 });
 
-// ---- 内置更新：固定官网清单 → 下载进度 → SHA256 → 静默覆盖安装并重启 ----
-// 客户不再配置更新源。开发/预发布环境可用 XIAOFAN_UPDATE_FEED_URL 覆盖，但仍强制 HTTPS + 清单/安装包同源。
+// ---- 内置更新：媒措Moving GitHub Release 签名清单 → SHA256 → 平台安装包 ----
+// 生产默认源不可由 renderer 改写；本地预发布仅允许通过 MOVING_UPDATE_FEED_URL 指向同一 GitHub Release 仓库。
 let _updateManifest = null;
 let _downloadedUpdate = null;
 let _updateDownloadPromise = null;
 function currentAppVersion() {
-  return (readJsonSafe(APP_PATHS.packageJsonPath) || {}).version || "0.1.0";
+  return app.getVersion() || "1.0.0";
 }
 function currentUpdateFeed() {
-  return String(process.env.XIAOFAN_UPDATE_FEED_URL || DEFAULT_UPDATE_FEED_URL).trim();
+  return String(process.env.MOVING_UPDATE_FEED_URL || DEFAULT_UPDATE_FEED_URL).trim();
+}
+function updatePublicKeyPem() {
+  return fs.readFileSync(path.join(APP_PATHS.codeRoot, "build-assets", "update-public-key.pem"), "utf8");
 }
 function updateResult(manifest, extra = {}) {
   return {
@@ -2196,7 +2223,7 @@ function updateResult(manifest, extra = {}) {
 }
 ipcMain.handle("update:check", async () => {
   try {
-    _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion() });
+    _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion(), publicKeyPem: updatePublicKeyPem() });
     return updateResult(_updateManifest);
   } catch (e) { return { ok: false, configured: true, current: currentAppVersion(), message: e.message }; }
 });
@@ -2204,12 +2231,12 @@ ipcMain.handle("update:download", async () => {
   try {
     if (_updateDownloadPromise) return await _updateDownloadPromise;
     if (!_updateManifest || !_updateManifest.hasUpdate) {
-      _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion() });
+      _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion(), publicKeyPem: updatePublicKeyPem() });
     }
     if (!_updateManifest.hasUpdate) return updateResult(_updateManifest);
     _updateDownloadPromise = downloadUpdateInstaller({
       manifest: _updateManifest,
-      tempRoot: path.join(app.getPath("temp"), "XiaofanDreamFactory", "updates"),
+      tempRoot: path.join(app.getPath("temp"), "MeicuoMoving", "updates"),
       onProgress: (progress) => broadcastAll("shotfun:update-progress", { phase: "downloading", version: _updateManifest.version, ...progress }),
     }).then((result) => {
       _downloadedUpdate = result;
@@ -2230,7 +2257,7 @@ ipcMain.handle("update:install", async () => {
     if (!_downloadedUpdate || !fs.existsSync(_downloadedUpdate.path)) return { ok: false, message: "更新包尚未下载完成" };
     const launched = launchUpdateInstaller(_downloadedUpdate.path, { silent: true });
     broadcastAll("shotfun:update-progress", { phase: "installing", version: _downloadedUpdate.version, percent: 100 });
-    setTimeout(() => app.quit(), 500);
+    if (launched.shouldQuit) setTimeout(() => app.quit(), 500);
     return launched;
   } catch (e) { return { ok: false, message: e.message }; }
 });
@@ -2470,6 +2497,7 @@ function createWindow() {
     // 默认给三栏留出可工作的宽度；用户缩到较窄时前端会自动隐藏右工作区，绝不挤坏输入框。
     width: 1280, height: 800, minWidth: 860, minHeight: 560,
     title: "媒措Moving",
+    icon: path.join(APP_PATHS.codeRoot, "build-assets", "icon.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -2517,6 +2545,24 @@ if (!app.requestSingleInstanceLock()) {
   // 重复启动=开新窗口(对齐 ShotFun 的"能同时开好几个",但同一实例共享后端,数据不打架)
   app.on("second-instance", () => { createWindow(); });
   app.whenReady().then(async () => {
+    if (process.platform === "darwin" && app.dock) {
+      try { app.dock.setIcon(path.join(APP_PATHS.codeRoot, "build-assets", "icon.png")); } catch {}
+    }
+    if (PACKAGE_SMOKE_MODE) {
+      const audit = auditApplicationPaths(APP_PATHS);
+      const report = {
+        marker: "MOVING_PACKAGE_SMOKE_V1",
+        ok: audit.ok,
+        version: app.getVersion(),
+        product: PRODUCT_IDENTITY.productKey,
+        platform: process.platform,
+        arch: process.arch,
+        checks: audit.checks.map((item) => ({ key: item.key, ok: item.ok })),
+      };
+      console.log(JSON.stringify(report));
+      app.exit(audit.ok && report.version === "1.0.0" ? 0 : 2);
+      return;
+    }
     // sfmedia://<projectId>/<工程相对路径> → 工程内媒体(缩略图/详情预览)。safeJoin 防穿越;只认图片/视频。
     protocol.handle("sfmedia", async (req) => {
       try {
