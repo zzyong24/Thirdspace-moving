@@ -1,3 +1,33 @@
+const CODEX_RESPONSES_PRIORITY = [
+  /(^|\/)gpt-5\.5($|[-.])/i,
+  /(^|\/)gpt-5\.6-terra$/i,
+  /(^|\/)gpt-5\.6-sol$/i,
+  /(^|\/)gpt-5\.6-luna$/i,
+  /(^|\/)gpt-/i,
+];
+
+function isCodexResponsesModel(model) {
+  return /(^|\/)gpt-[a-z0-9][a-z0-9._-]*$/i.test(String(model || "").trim());
+}
+
+function selectCodexResponsesModel(models, configuredModel) {
+  const options = (Array.isArray(models) ? models : []).filter((item) => {
+    if (!item || typeof item.model !== "string" || !item.model.trim()) return false;
+    const kind = String(item.kind || "").trim().toLowerCase();
+    return !kind || kind === "default" || kind === "chat" || kind === "text" || kind === "text.generate";
+  });
+  const configured = String(configuredModel || "").trim().toLowerCase();
+  const configuredOption = configured && options.find((item) => item.model.trim().toLowerCase() === configured);
+  if (configuredOption && isCodexResponsesModel(configuredOption.model)) return configuredOption;
+  const defaultOption = options.find((item) => item.isDefault && isCodexResponsesModel(item.model));
+  if (defaultOption) return defaultOption;
+  for (const matcher of CODEX_RESPONSES_PRIORITY) {
+    const option = options.find((item) => isCodexResponsesModel(item.model) && matcher.test(item.model));
+    if (option) return option;
+  }
+  return options.find((item) => isCodexResponsesModel(item.model)) || null;
+}
+
 function resolveManagedRuntimeAccess(options = {}) {
   const cfg = options.config || {};
   const defaults = options.defaults || {};
@@ -5,12 +35,14 @@ function resolveManagedRuntimeAccess(options = {}) {
   const projection = options.projection || null;
   const textConnection = projection?.connections?.find((item) => item.serviceId === "omnihi-main" && item.apiFormat === "openai_chat")
     || projection?.connections?.find((item) => item.serviceId === "omnihi-main");
-  const defaultModel = projection?.models?.find((item) => item.isDefault) || projection?.models?.[0];
   if (managed?.token && textConnection?.baseURL) {
+    const selectedModel = selectCodexResponsesModel(projection?.models, cfg.model);
     return {
       apiKey: managed.token,
       baseUrl: textConnection.baseURL,
-      model: defaultModel?.model || cfg.model || defaults.model || "",
+      model: selectedModel?.model || "",
+      wireApi: "responses",
+      modelError: selectedModel ? "" : "当前会员配置中没有可用于智能创作会话的文字模型，请联系管理员更新模型配置",
       managed: true,
     };
   }
@@ -18,8 +50,9 @@ function resolveManagedRuntimeAccess(options = {}) {
     apiKey: String(cfg.apiKey || options.accountToken || options.environmentToken || ""),
     baseUrl: String(cfg.baseUrl || defaults.baseUrl || ""),
     model: String(cfg.model || defaults.model || ""),
+    wireApi: String(cfg.wireApi || defaults.wireApi || "responses"),
     managed: false,
   };
 }
 
-module.exports = { resolveManagedRuntimeAccess };
+module.exports = { isCodexResponsesModel, resolveManagedRuntimeAccess, selectCodexResponsesModel };

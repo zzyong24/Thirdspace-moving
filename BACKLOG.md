@@ -28,6 +28,7 @@
 | X-09-COMMERCE-UI | **现有商业入口接真与品牌浅色化**：保留真实三栏和五类入口，换为媒措Moving品牌与浅色默认；原软件授权/账户/充值/模型设置分别接Activity/Growth真实投影，移除本地写死套餐、“¥1≈1积分”、内部中转与凭证文案；仅对有效代理显示Growth渠道中心，AI充值码与软件购买码界面完全隔离。 | 客户端实现 | 🔨 | [PAGE_SPEC.md](PAGE_SPEC.md) / [UI_RULES.md](UI_RULES.md) | — | 待验 |
 | X-09-TRANSACTION-READY | **Growth交易供应商就绪恢复**：定位生产 `transaction_providers=disabled_for_published_offering` 的唯一原因，恢复已发布媒措Moving商品所需的正式交易provider或按链动人工履约合同纠正readiness判定；不得伪造支付终态，完成线上健康回读与回归测试。 | 跨项目实现 | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | — |
 | X-09-VIDEO-SMOKE | **Seedance 2.0真实出片闭环**：沿Growth签名模型配置与OmniHi受管凭证提交最小视频任务，区分客户端/中转/供应商故障，保留task引用并按unknown query-first；以真实成功视频或可归属的外部阻塞回执验收。 | 跨项目验证 | ✅ | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) | — | — |
+| X-09-TEXT-MODEL | **真实文字模型路由闭环**：修复受管配置把 `minimax-m3` 错送 Responses API 的端点不匹配；客户端须按模型/供应商能力选择 Responses 或 Chat Completions，并在当前媒措Moving会话完成一次真实对话回读，错误界面不得暴露原始网关 JSON。 | 跨项目实现 | 🔨 | [SERVICE_CONTRACT.md](SERVICE_CONTRACT.md) / [PAGE_SPEC.md](PAGE_SPEC.md) | — | 待验 |
 | X-03 | **mac 打包分发**（移植核心已通过，剩打包）：electron-builder 加 mac target + 签名/公证 + 打包态把 mac runtime(codex/node/ffmpeg/ffprobe) 二进制捆进 `resources/runtime/` + extraResources per-platform；产出可分发 `.app`/`.dmg`。新版 `runtime-paths.cjs` 打包态走 `resourcesPath/runtime`，已就绪 | 移植/打包 | 📋 | — | — | — |
 | X-08 | **codex 会话往返验证**（首跑未覆盖，需 license+relay 账号会扣费）：真起 codex app-server JSON-RPC、发一次最小创作任务、确认 relay 提交与产物落地 | 验证 | 📋 | — | — | — |
 | X-04 | **可复现构建**：把逆向发行物固化为可从 `src-0811/` 复现的构建（electron/engine/skills 可直接跑；renderer minified 暂只能沿用发行 bundle，记为已知限制） | 工程化 | 📋 | — | — | — |

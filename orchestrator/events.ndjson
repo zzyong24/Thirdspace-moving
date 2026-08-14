@@ -29,3 +29,4 @@
 {"ts":"2026-08-14T04:18:23.569Z","actor":"taskctl","action":"start","task":"X-09-VIDEO-SMOKE","sha_before":"78fb7d66c6e9","sha_after":"44f458a99539"}
 {"ts":"2026-08-14T04:37:26.787Z","actor":"taskctl","action":"complete","task":"X-09-TRANSACTION-READY","evidence":"Growth 7241eff + 公网 /health/ready 200","sha_before":"44f458a99539","sha_after":"b088e4900b87"}
 {"ts":"2026-08-14T04:37:26.898Z","actor":"taskctl","action":"complete","task":"X-09-VIDEO-SMOKE","evidence":"docs/build/evidence/moving-seedance-2-smoke-2026-08-13.mp4 + 真实 task 回执","sha_before":"b088e4900b87","sha_after":"84b3990a63bd"}
+{"ts":"2026-08-14T05:06:39.281Z","actor":"taskctl","action":"start","task":"X-09-TEXT-MODEL","sha_before":"e883e6bcbef5","sha_after":"9f1577011e5c"}

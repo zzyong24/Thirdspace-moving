@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import module from "../src-0811/electron/codex-error-presentation.cjs";
+
+const { presentCodexEvent } = module;
+
+test("model endpoint mismatch is presented without raw gateway JSON", () => {
+  const event = presentCodexEvent({
+    method: "turn/failed",
+    params: {
+      error: {
+        message: '{"error":{"code":"model_endpoint_mismatch","message":"Model minimax-m3 does not support the Responses API. Use POST /openai/chat/completions."}}',
+      },
+    },
+  });
+  assert.match(event.params.error.message, /当前文字模型与会话接口不兼容/);
+  assert.match(event.params.error.message, /本次失败未生成内容/);
+  assert.doesNotMatch(event.params.error.message, /chat\/completions|\{"error"/);
+});
+
+test("provider 402 is presented as a clear recharge action without endpoint details", () => {
+  const event = presentCodexEvent({
+    method: "error",
+    params: { message: "unexpected status 402 Payment Required: API 预算不足, url: https://api.omnihi.ai/openai/responses" },
+  });
+  assert.match(event.params.error.message, /当前 AI 额度不足/);
+  assert.match(event.params.error.message, /请先充值后重试/);
+  assert.doesNotMatch(event.params.error.message, /https:\/\/|unexpected status/);
+});

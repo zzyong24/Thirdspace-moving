@@ -1,0 +1,35 @@
+const MODEL_ROUTE_MESSAGE = "当前文字模型与会话接口不兼容。请重试，软件会改用支持智能创作会话的模型；本次失败未生成内容。参考编号：MODEL_ROUTE_MISMATCH";
+const CREDIT_INSUFFICIENT_MESSAGE = "当前 AI 额度不足，模型没有开始生成，本次不会重复扣费。请先充值后重试。参考编号：AI_CREDIT_INSUFFICIENT";
+
+function isRecord(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function containsModelRouteMismatch(value) {
+  if (typeof value === "string") {
+    if (/model_endpoint_mismatch|does not support the Responses API|use POST \/openai\/chat\/completions/i.test(value)) return true;
+    try { return containsModelRouteMismatch(JSON.parse(value)); } catch { return false; }
+  }
+  if (Array.isArray(value)) return value.some(containsModelRouteMismatch);
+  if (!isRecord(value)) return false;
+  return Object.values(value).some(containsModelRouteMismatch);
+}
+
+function presentCodexEvent(event) {
+  if (!isRecord(event)) return event;
+  const modelMismatch = containsModelRouteMismatch(event);
+  const creditInsufficient = /(?:status\s*)?402\b|payment required|API\s*预算不足|额度不足|余额不足/i.test(JSON.stringify(event));
+  if (!modelMismatch && !creditInsufficient) return event;
+  const message = modelMismatch ? MODEL_ROUTE_MESSAGE : CREDIT_INSUFFICIENT_MESSAGE;
+  const params = isRecord(event.params) ? { ...event.params } : {};
+  params.error = {
+    code: modelMismatch ? "MODEL_ROUTE_MISMATCH" : "AI_CREDIT_INSUFFICIENT",
+    message,
+    retryable: true,
+  };
+  params.message = message;
+  params.text = message;
+  return { ...event, params };
+}
+
+module.exports = { CREDIT_INSUFFICIENT_MESSAGE, MODEL_ROUTE_MESSAGE, containsModelRouteMismatch, presentCodexEvent };

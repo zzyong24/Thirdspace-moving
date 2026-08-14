@@ -31,6 +31,7 @@ const { prepareLicenseStorage } = require("./license-paths.cjs");
 const { createEntitlementBootstrap, createGrowthClient } = require("./entitlement-bootstrap.cjs");
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
 const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
+const { presentCodexEvent } = require("./codex-error-presentation.cjs");
 const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
 const { buildCodexSpawnSpec } = require("./codex-spawn.cjs");
@@ -303,6 +304,7 @@ class CodexClient {
   _onLine(line) {
     let v;
     try { v = JSON.parse(line); } catch { console.log("[main] 非JSON行:", line.slice(0, 120)); return; }
+    v = presentCodexEvent(v);
     if (v.method && v.id !== undefined) {
       // 服务端请求(审批/需要用户输入):转发给渲染进程渲染审批卡,等 codex:respond 回执
       console.log(`[main]   ← server-request ${v.method} id=${v.id}`);
@@ -360,8 +362,9 @@ class CodexClient {
     // 正式路径优先使用 Growth 受管凭证；旧中转站登录仅作存量兼容。
     const runtimeAccess = resolveManagedRuntimeAccess(cfg);
     const apiKey = runtimeAccess.apiKey;
-    cfg = { ...cfg, baseUrl: runtimeAccess.baseUrl, model: runtimeAccess.model || cfg.model };
+    cfg = { ...cfg, baseUrl: runtimeAccess.baseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
     if (!apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
+    if (runtimeAccess.modelError) throw new Error(runtimeAccess.modelError);
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
     // 生成引擎路径 + 工作目录(codex 在这里跑命令、落产物)
     const engineDir = resolveEngineDir();
