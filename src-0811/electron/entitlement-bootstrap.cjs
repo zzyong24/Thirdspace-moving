@@ -209,6 +209,7 @@ function projectBundle(bundle, identity) {
     id: String(item && item.id || ""),
     provider: String(item && item.provider || ""),
     managed: !!(item && isRecord(item.credential) && item.credential.source === "activation_managed"),
+    credentialLifecycle: String(item && isRecord(item.credential) && item.credential.lifecycle || "persistent"),
   })).filter((item) => item.id) : [];
   const modelRows = Array.isArray(payload.models)
     ? payload.models
@@ -327,7 +328,16 @@ function createGrowthClient(options = {}) {
       catch { fail("CONFIG_INVALID", "配置服务响应无法验证", true); }
       if (!response.ok) {
         const code = isRecord(value && value.error) ? String(value.error.code || "") : "";
-        if (response.status === 401 || response.status === 403) fail("LICENSE_REQUIRED", "当前授权无法打开额度中心", false);
+        if (response.status === 401 || response.status === 403) fail("LICENSE_REQUIRED", "当前授权无法使用会员服务", false);
+        if (route === "/api/client-config/managed-credential-leases") {
+          const asrMessages = {
+            AI_CREDIT_INSUFFICIENT: "当前 AI 额度不足，请充值后重试",
+            AI_CREDIT_ACCOUNT_LINK_REQUIRED: "请先连接 AI 额度账户",
+            QWEN_ASR_NOT_CONFIGURED: "语音转文字服务暂时不可用",
+            ASR_LEASE_RATE_LIMITED: "语音转文字请求较多，请稍后重试",
+          };
+          fail(code || "ASR_LEASE_UNAVAILABLE", asrMessages[code] || "语音转文字授权暂时不可用", response.status >= 500);
+        }
         fail(code || "CONFIG_STALE", "额度中心暂时不可用，请稍后重试", response.status >= 500);
       }
       const cacheControl = String(response.headers.get("cache-control") || "");
@@ -347,6 +357,14 @@ function createGrowthClient(options = {}) {
     },
     createAiCreditLink({ ticket, idempotencyKey }) {
       return post("/api/ai-credit-link-sessions", ticket, {}, idempotencyKey);
+    },
+    createAsrLease({ ticket, idempotencyKey, durationSeconds, byteLength }) {
+      return post("/api/client-config/managed-credential-leases", ticket, {
+        serviceId: "qwen-asr-main",
+        capability: "transcribe.audio",
+        durationSeconds,
+        byteLength,
+      }, idempotencyKey);
     },
   };
 }

@@ -1,20 +1,21 @@
 // 语音转写 CLI(听源片音轨拿台词)。抽音频(ffmpeg)→ 转写 → 台词 JSON(带时间戳)。
-// 双保险:①本机 faster-whisper(免费·优先)→ ②中转站 /v1/audio/transcriptions(客户干净机自动走这条,
-//   需中转站挂转写渠道;模型默认 whisper-1,可用 SHOTFUN_ASR_MODEL 或 --cloud-model 覆盖)。
+// 正式链路:① Growth 按次授权的千问 qwen3-asr-flash(<=5分钟、<=10MB) → ②本机
+// faster-whisper 安全回退。ASR 不复用 OmniHi 长期 Key，也不再调用旧兼容转写端点。
 //
 // 用法:
 //   node asr-audio.mjs --video "<源片.mp4>" --out "<源片分析/EP01/台词/asr.json>" [--language zh]
 //        [--model-dir <faster-whisper CT2模型目录>] [--python <python.exe>] [--initial-prompt "剧情提示"]
-//        [--cloud-model whisper-1] [--local-only] [--cloud-only]
-// 环境:ffmpeg 走 PATH;云端转写读 FANZI_BASE_URL / FANZI_KEY(主进程注入,与出图同源)。
-import { writeFile, mkdir, rm } from "node:fs/promises";
-import { existsSync } from "node:fs";
+//        [--local-only] [--cloud-only] [--paid-attempt 1]
+// 环境:ffmpeg 走 PATH;云端转写只读 Electron 主进程随机生成的 loopback broker 地址和口令。
+import { writeFile, mkdir, readFile, rm } from "node:fs/promises";
+import { existsSync, statSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { run } from "./lib/ff.mjs";
 import { registerArtifact } from "./lib/project-state.mjs"; // 可选工程态(仅 --state-dir 时写)
+import { createStableAsrIdempotencyKey, requestManagedAsr } from "./lib/qwen-asr-broker-client.mjs";
 
 function arg(name, def) {
   const i = process.argv.indexOf(`--${name}`);
@@ -25,12 +26,12 @@ const video = arg("video");
 const out = arg("out");
 const language = arg("language", "zh");
 const initialPrompt = arg("initial-prompt", "");
-const cloudModel = arg("cloud-model", process.env.SHOTFUN_ASR_MODEL || "whisper-1");
 const localOnly = process.argv.includes("--local-only");
 const cloudOnly = process.argv.includes("--cloud-only");
-const CLOUD_BASE = (process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
-const CLOUD_KEY = process.env.FANZI_KEY || "";
-const cloudReady = !!(CLOUD_BASE && CLOUD_KEY) && !localOnly;
+const paidAttempt = Math.max(1, Number.parseInt(arg("paid-attempt", "1"), 10) || 1);
+const brokerOrigin = String(process.env.SHOTFUN_ASR_BROKER_URL || "");
+const brokerToken = String(process.env.SHOTFUN_ASR_BROKER_TOKEN || "");
+const cloudReady = !!(brokerOrigin && brokerToken) && !localOnly;
 const stateDir = arg("state-dir", ""); // 可选工程态:给了就写 asr_status.json + 登记台词 artifact
 const episode = arg("episode", "EP01");
 if (!video || !out) { console.error("用法: --video <源片.mp4> --out <台词/asr.json> [--language zh] [--model-dir <CT2模型>] [--python <python>]"); process.exit(2); }
@@ -54,38 +55,34 @@ async function findPython() {
   return "";
 }
 
-// 云端转写:OpenAI 兼容 /audio/transcriptions,verbose_json 带分段时间戳。
-// 返回与本地 whisper 同形的 {language, prob, segments:[{start,end,text}]};失败抛错(由调用方决定降级)。
-async function cloudTranscribe(audioPath) {
-  const { readFileSync, statSync } = await import("node:fs");
-  const sizeMB = statSync(audioPath).size / 1048576;
-  if (sizeMB > 24) throw new Error(`音频 ${sizeMB.toFixed(1)}MB 超转写接口 25MB 上限(超长视频请先分段)`);
-  const fd = new FormData();
-  fd.append("file", new Blob([readFileSync(audioPath)], { type: "audio/mpeg" }), "audio.mp3");
-  fd.append("model", cloudModel);
-  fd.append("response_format", "verbose_json");
-  if (language) fd.append("language", language);
-  if (initialPrompt) fd.append("prompt", initialPrompt);
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 300000); // 长音频转写慢,给 5 分钟
-  try {
-    const resp = await fetch(`${CLOUD_BASE}/audio/transcriptions`, {
-      method: "POST", headers: { Authorization: `Bearer ${CLOUD_KEY}` }, body: fd, signal: ac.signal,
-    });
-    const raw = await resp.text();
-    let j; try { j = JSON.parse(raw); } catch { j = null; }
-    if (!resp.ok || !j || j.error) {
-      const msg = (j && j.error && (j.error.message || j.error.code)) || raw.slice(0, 200) || `HTTP ${resp.status}`;
-      throw new Error(msg);
-    }
-    const segs = (j.segments || []).map((s) => ({
-      start: Math.round((s.start || 0) * 100) / 100,
-      end: Math.round((s.end || 0) * 100) / 100,
-      text: String(s.text || "").trim(),
-    })).filter((s) => s.text);
-    if (!segs.length && (j.text || "").trim()) segs.push({ start: 0, end: 0, text: j.text.trim() }); // 个别渠道只回整段文本
-    return { language: j.language || language, prob: 1, segments: segs };
-  } finally { clearTimeout(timer); }
+async function audioDurationSeconds(audioPath) {
+  const probe = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath]);
+  if (probe.spawnError || probe.code !== 0) throw new Error("无法读取音频时长");
+  const duration = Number.parseFloat(String(probe.out || "").trim());
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error("无法读取音频时长");
+  return Math.max(1, Math.ceil(duration));
+}
+
+// 云端转写经随机 loopback broker 进入 Electron 主进程。主进程完成 Activity v3 短票、
+// Growth 一次性 lease 和 Qwen 直连；引擎永远看不到 Activity ticket 或 Qwen 临时 token。
+async function cloudTranscribe(audioPath, durationSeconds) {
+  const audioBytes = await readFile(audioPath);
+  const idempotencyKey = createStableAsrIdempotencyKey({ audioBytes, outPath: resolve(out), paidAttempt });
+  const value = await requestManagedAsr({
+    brokerOrigin,
+    brokerToken,
+    audioPath: resolve(audioPath),
+    durationSeconds,
+    language,
+    idempotencyKey,
+  });
+  return {
+    language: value.language || language,
+    prob: 1,
+    segments: [{ start: 0, end: durationSeconds, text: value.text }],
+    chargedUnits: value.chargedUnits,
+    leaseRef: value.leaseRef,
+  };
 }
 
 function runPy(py, args) {
@@ -106,10 +103,32 @@ async function main() {
   if (fr.spawnError) { console.error("找不到 ffmpeg(请确认在 PATH):", fr.err); process.exit(1); }
   if (fr.code !== 0 || !existsSync(wav)) { console.error("抽音频失败:\n" + (fr.err || "").split("\n").slice(-6).join("\n")); process.exit(1); }
 
-  // 2) 转写:本机 whisper 优先(免费),没装/失败自动降级中转站转写
+  const durationSeconds = await audioDurationSeconds(wav);
+  const byteLength = statSync(wav).size;
+
+  // 2) 转写:短音频优先使用会员千问 ASR；确定失败后可回退本机 whisper，但不会再申请第二份授权。
   let parsed = null, via = "";
-  const py = cloudOnly ? "" : await findPython();
-  if (py) {
+  let cloudFailure = null;
+  const withinManagedLimit = durationSeconds <= 300 && byteLength <= 10_485_760;
+  if (cloudReady && withinManagedLimit) {
+    console.log("[asr] 会员语音转文字处理中…(本次固定消耗 25,000 AI 额度)");
+    try {
+      parsed = await cloudTranscribe(wav, durationSeconds);
+      via = "asr-qwen";
+    } catch (error) {
+      cloudFailure = error;
+      console.error(`[asr] 会员语音转文字失败: ${error.message}`);
+    }
+  } else if (!localOnly && !withinManagedLimit) {
+    cloudFailure = new Error("音频超过会员语音转文字的 5 分钟或 10MB 限制");
+    console.warn(`[asr] ${cloudFailure.message},改走本机转写`);
+  } else if (!localOnly && !cloudReady) {
+    cloudFailure = new Error("会员语音转文字尚未连接");
+  }
+
+  const py = parsed || cloudOnly ? "" : await findPython();
+  if (!parsed && py) {
+    if (cloudFailure) console.log("[asr] 改走本机转写；不会重复扣除 AI 额度");
     console.log(`[asr] 本机转写 python=${py} · 模型=${modelDir}`);
     const scriptPath = fileURLToPath(new URL("asr_whisper.py", import.meta.url));
     const pyArgs = [scriptPath, "--audio", wav, "--model-dir", modelDir, "--language", language];
@@ -119,20 +138,13 @@ async function main() {
       try { parsed = JSON.parse(r.stdout.trim().split("\n").pop()); via = "asr"; }
       catch (e) { console.warn("[asr] ⚠ 本机转写输出解析失败: " + e.message); }
     } else console.warn(`[asr] ⚠ 本机转写失败(code ${r.code})`);
-  } else if (!cloudOnly) {
-    console.log("[asr] 本机没有 faster-whisper,改走中转站转写");
-  }
-  if (!parsed && cloudReady) {
-    console.log(`[asr] 云端转写 ${cloudModel} …(按量计费)`);
-    try { parsed = await cloudTranscribe(wav); via = "asr-cloud"; }
-    catch (e) { console.error(`[asr] 云端转写失败: ${e.message}`); }
-  }
+  } else if (!parsed && !cloudOnly) console.log("[asr] 本机没有 faster-whisper");
   await rm(wav, { force: true }).catch(() => {});
   if (!parsed) {
     console.error([
-      "[asr] 转写失败:本机与云端两条路都不可用。",
-      "  ① 本机路:pip install faster-whisper(需 python),或 --python 指定;",
-      "  ② 云端路:需要中转站挂转写渠道(模型 " + cloudModel + ")" + (cloudReady ? "——刚才试了没通,多半是渠道未上架" : "——当前缺 FANZI_BASE_URL/FANZI_KEY 环境"),
+      "[asr] 转写失败:会员语音转文字与本机回退均不可用。",
+      `  ① 会员语音转文字:${cloudFailure ? cloudFailure.message : "未尝试"};`,
+      "  ② 本机回退:pip install faster-whisper(需 python),或 --python 指定。",
     ].join("\n"));
     process.exit(1);
   }
@@ -142,7 +154,7 @@ async function main() {
   const result = {
     schemaVersion: "asr.v1",
     language: parsed.language, prob: parsed.prob,
-    // via 标注来源(asr=本机 whisper / asr-cloud=中转站转写);dialogue 合并进 source_shots 时按时间戳落到对应镜头。
+    // via 标注来源(asr=本机 whisper / asr-qwen=会员语音转文字)。
     segments: (parsed.segments || []).map((s) => ({ ...s, via })),
   };
   await writeFile(resolve(out), JSON.stringify(result, null, 2), "utf8");

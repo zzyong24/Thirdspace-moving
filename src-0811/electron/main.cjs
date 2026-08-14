@@ -29,6 +29,7 @@ const { resolveWorkbenchConfig } = require("./workbench-config.cjs");
 const { createLicenseService } = require("./license-service.cjs");
 const { prepareLicenseStorage } = require("./license-paths.cjs");
 const { createEntitlementBootstrap, createGrowthClient } = require("./entitlement-bootstrap.cjs");
+const { createQwenAsrBroker, resolveQwenAsrRoute } = require("./qwen-asr-broker.cjs");
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
 const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
 const { presentCodexEvent } = require("./codex-error-presentation.cjs");
@@ -36,7 +37,6 @@ const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
 const { buildCodexSpawnSpec } = require("./codex-spawn.cjs");
 const { probeCodexRuntime, probeExecutable } = require("./runtime-probe.cjs");
-const { probeCloudAsrAvailability } = require("./asr-availability.cjs");
 const {
   buildRuntimeModelInstructions,
   runtimeModelSelection,
@@ -64,6 +64,8 @@ let tray = null;
 let _quitting = false;
 let licenseService = null;
 let entitlementService = null;
+let qwenAsrBroker = null;
+let qwenAsrBrokerAccess = null;
 let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
@@ -421,7 +423,10 @@ class CodexClient {
       SHOTFUN_WORK_DIR: this.workDir,
       SHOTFUN_NODE_EXE: resolveNodeExe(),
       SHOTFUN_PATCH_HELPER: path.join(engineDir, "safe-apply-patch.mjs"),
-      SHOTFUN_ASR_MODEL: cfg.asrModel || "whisper-1", // 台词听写云端降级用的转写模型名(asr-audio.mjs 读)
+      // ASR 不复用 OmniHi 长期 Key。引擎只拿随机本机 broker 凭据；Activity ticket 与
+      // Growth/Qwen 临时 token 始终留在 Electron 主进程内存。
+      SHOTFUN_ASR_BROKER_URL: qwenAsrBrokerAccess?.origin || "",
+      SHOTFUN_ASR_BROKER_TOKEN: qwenAsrBrokerAccess?.authToken || "",
       // runs 账本落点(run-ledger.mjs 读它)= 工程根/.shotfun/runs。始终注入,
       // 让引擎脚本的 run 落进工程内,绝不写进 skill 包(拒写包内逻辑靠这个兜底)。
       SHOTFUN_OUTPUT_DIR: path.join(this.workDir, ".shotfun", "runs"),
@@ -1407,6 +1412,15 @@ entitlementService = createEntitlementBootstrap({
   fetchBundle: (input) => growthClient.fetchBundle(input),
   readWallet: syncManagedCredential,
 });
+qwenAsrBroker = createQwenAsrBroker({
+  growthClient,
+  licenseService,
+  refreshProjection: async () => {
+    const entitlement = await entitlementService.bootstrap({ force: true });
+    managedRuntimeProjection = entitlement.bundle || null;
+    return managedRuntimeProjection;
+  },
+});
 
 async function requireLicenseAccess(action) {
   if (!licenseService) throw new Error("授权服务尚未就绪，请重启软件");
@@ -1760,27 +1774,23 @@ ipcMain.handle("get_runtime_diagnostics", async () => {
     codexExe: await probeCodex(),
     ffmpeg: await probe("FFmpeg", ffmpegExe, ["-version"]),
     ffprobe: await probe("FFprobe", ffprobeExe, ["-version"]),
-    // 台词听写(仅转绘的听台词用,不拦启动):本机 whisper 或中转站转写渠道二有其一即绿
+    // 台词听写(仅转绘的听台词用,不拦启动):优先核实 Growth 签名的千问 ASR 路由，
+    // 不再拿 OmniHi 的模型目录/whisper-1 制造“云端可用”假绿。
     asr: await (async () => {
       const label = "台词听写(ASR)";
-      for (const py of [process.env.SHOTFUN_PYTHON, "python"].filter(Boolean)) {
-        const r = await probeExe(py, ["-c", "import faster_whisper"]);
-        if (r.ok) return { label, ok: true, version: "本机 whisper" };
+      try {
+        const entitlement = await entitlementService.bootstrap({ force: false });
+        managedRuntimeProjection = entitlement.bundle || managedRuntimeProjection;
+        const route = resolveQwenAsrRoute(managedRuntimeProjection);
+        if (route && qwenAsrBrokerAccess?.origin) {
+          return { label, ok: true, version: "会员语音转文字已就绪" };
+        }
+      } catch {}
+      for (const py of [process.env.SHOTFUN_PYTHON, process.platform === "win32" ? "python" : "python3"].filter(Boolean)) {
+        const local = await probeExe(py, ["-c", "import faster_whisper"]);
+        if (local.ok) return { label, ok: true, version: "本机语音转文字" };
       }
-      const asrModel = cfg.asrModel || "whisper-1";
-      const access = resolveManagedRuntimeAccess(cfg);
-      const apiKey = access.apiKey;
-      const cloud = await probeCloudAsrAvailability({
-        baseUrl: access.baseUrl,
-        apiKey,
-        model: asrModel,
-      });
-      if (cloud.ok) {
-        const suffix = cloud.source === "account" ? "账号已验权" : "公开目录回退";
-        return { label, ok: true, version: `中转站转写(${asrModel} · ${suffix})` };
-      }
-      const detail = cloud.message ? `：${cloud.message}` : "";
-      return { label, ok: false, message: `本机无 whisper 且当前客户暂无可用转写模型${detail}——只影响「转绘」的听台词，其余功能不受影响` };
+      return { label, ok: false, message: "当前会员语音转文字配置尚未同步，且本机没有离线转写组件——只影响「转绘」的听台词，其余功能不受影响" };
     })(),
     appVersion: (readJsonSafe(APP_PATHS.packageJsonPath) || {}).version || "0.1.0",
   };
@@ -2506,7 +2516,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   // 重复启动=开新窗口(对齐 ShotFun 的"能同时开好几个",但同一实例共享后端,数据不打架)
   app.on("second-instance", () => { createWindow(); });
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     // sfmedia://<projectId>/<工程相对路径> → 工程内媒体(缩略图/详情预览)。safeJoin 防穿越;只认图片/视频。
     protocol.handle("sfmedia", async (req) => {
       try {
@@ -2524,11 +2534,17 @@ if (!app.requestSingleInstanceLock()) {
       } catch { return new Response("not found", { status: 404 }); }
     });
     licenseService.start();
+    try {
+      qwenAsrBrokerAccess = await qwenAsrBroker.start();
+    } catch (error) {
+      qwenAsrBrokerAccess = null;
+      console.warn(`[main] 本机语音服务启动失败:${error.message}`);
+    }
     updateTray();
     createWindow();
   });
 }
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
 // P0-06:退出前必停全部会话引擎,防 orphan
-app.on("before-quit", () => { _quitting = true; try { licenseService?.stop(); } catch {} stopAllSessions(); });
+app.on("before-quit", () => { _quitting = true; try { licenseService?.stop(); } catch {} try { void qwenAsrBroker?.stop(); } catch {} stopAllSessions(); });
 app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

@@ -71,6 +71,59 @@ test("Growth AI credit portal request keeps ticket out of URL and uses a closed 
   assert.equal(requests[0].init.headers["Idempotency-Key"], "moving-credit-link-1");
 });
 
+test("Growth ASR lease request uses the exact T-135 closed body and keeps the Activity ticket out of the URL", async () => {
+  const requests = [];
+  const client = createGrowthClient({
+    origin: "https://growth.aitongban.cloud",
+    fetchImpl: async (url, init) => {
+      requests.push({ url, init });
+      return new Response(JSON.stringify({
+        contractVersion: "growth-managed-model-credential-lease-v1",
+        leaseRef: "MCL-public-1",
+        serviceId: "qwen-asr-main",
+        baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        model: "qwen3-asr-flash",
+        credential: { type: "api_key", token: "ephemeral-token" },
+        expiresAt: "2026-08-13T12:01:00.000Z",
+        chargedUnits: 25000,
+        limits: { maxDurationSeconds: 300, maxBytes: 10485760 },
+      }), { status: 200, headers: { "cache-control": "private, no-store", "content-type": "application/json" } });
+    },
+  });
+
+  await client.createAsrLease({
+    ticket: "activity-v3-ticket",
+    idempotencyKey: "moving-asr-request-001",
+    durationSeconds: 8,
+    byteLength: 2048,
+  });
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "https://growth.aitongban.cloud/api/client-config/managed-credential-leases");
+  assert.equal(requests[0].url.includes("activity-v3-ticket"), false);
+  assert.deepEqual(JSON.parse(requests[0].init.body), {
+    serviceId: "qwen-asr-main",
+    capability: "transcribe.audio",
+    durationSeconds: 8,
+    byteLength: 2048,
+  });
+  assert.equal(requests[0].init.headers.Authorization, "Bearer activity-v3-ticket");
+  assert.equal(requests[0].init.headers["Idempotency-Key"], "moving-asr-request-001");
+});
+
+test("Growth ASR lease maps insufficient credit to a user-safe recharge message", async () => {
+  const client = createGrowthClient({
+    origin: "https://growth.aitongban.cloud",
+    fetchImpl: async () => new Response(JSON.stringify({
+      error: { code: "AI_CREDIT_INSUFFICIENT", message: "internal wallet detail" },
+    }), { status: 402, headers: { "cache-control": "private, no-store", "content-type": "application/json" } }),
+  });
+  await assert.rejects(
+    () => client.createAsrLease({ ticket: "ticket", idempotencyKey: "moving-asr-request-002", durationSeconds: 1, byteLength: 1 }),
+    (error) => error?.code === "AI_CREDIT_INSUFFICIENT" && error?.message === "当前 AI 额度不足，请充值后重试",
+  );
+});
+
 function rawPublicKey(publicKey) {
   return publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
 }
@@ -224,6 +277,7 @@ test("bootstrap follows license -> ticket -> bundle -> wallet and never exposes 
   assert.equal(result.license.allowed, true);
   assert.equal(result.bundle.bundleVersion, 7);
   assert.deepEqual(result.bundle.connections, [{ id: "relay-text", serviceId: "omnihi-main", baseURL: "https://api.omnihi.ai/openai", apiFormat: "openai_chat" }]);
+  assert.deepEqual(result.bundle.services, [{ id: "omnihi-main", provider: "omnihi", managed: true, credentialLifecycle: "persistent" }]);
   assert.equal(result.bundle.models[0].model, "gpt-5.5");
   assert.deepEqual(result.wallet, { linked: true, availableUnits: 250000, referenceId: "wallet_public_01", channelCenterVisible: false });
   assert.equal(JSON.stringify(result).includes("secret-ticket"), false);
