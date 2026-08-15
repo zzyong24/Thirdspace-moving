@@ -25,18 +25,33 @@
 - release secret scan：通过
 - release verify：通过
 
-## GitHub 配置核对
+## GitHub 正式认证回执
 
-`Thirdspace-creator` 已有四个 Apple Secret 和两个公开变量；GitHub Secret 为仓库级，不能被 `Thirdspace-moving` 跨仓读取。Moving 已补齐：
+Moving 仓库已配置以下公开变量：
 
 - `APPLE_TEAM_ID=2K9D3QH3YJ`
 - `APPLE_SIGNING_IDENTITY=Developer ID Application: zhu zyong (2K9D3QH3YJ)`
 
-Moving 正式 Actions 仍需同名复制下列四个 Secret 后才能触发最终双端验收：
+Moving 仓库已配置以下 Secret；这里只记录名称，不记录值：
 
 - `APPLE_CERTIFICATE_P12_B64`
 - `APPLE_CERTIFICATE_PASSWORD`
 - `APPLE_ID`
 - `APPLE_APP_PASSWORD`
 
-这些值不得写入仓库、日志或文档。配置完成后，对本任务提交执行一次 `desktop-package` 的 `workflow_dispatch`，以同一 SHA 的 macOS Accepted 公证回执和 Windows 安装态回执完成看板验收。
+GitHub Actions `desktop-package` 已对精确分支执行一次 `workflow_dispatch`：
+
+- 运行：[31898226742](https://github.com/zzyong24/Thirdspace-moving/actions/runs/31898226742)
+- Git commit：`9c0c926eef916698e1a37c1401ed051033a6f0ae`
+- 总结论：`success`
+- macOS job：`macOS arm64 Developer ID, notarize and launch`，`success`（7m17s）
+- Windows job：`Windows x64 package, install and launch`，`success`（6m6s）
+- macOS 日志：导入 1 个签名身份，Apple 公证凭据验证成功；DMG 签名通过，staple/validate 通过，Gatekeeper 为 `accepted` / `source=Notarized Developer ID`，DMG 挂载启动和 8/8 runtime checks 通过
+- Windows 日志：NSIS 构建、未安装态启动、真实安装启动、卸载和 attestation 均通过
+
+上传产物：
+
+- `moving-v1.0.0-macos-arm64-9c0c926eef916698e1a37c1401ed051033a6f0ae`，314,783,320 bytes，包含公证 DMG、`macos-notarization.json`、构建日志与认证 attestation
+- `moving-v1.0.0-windows-x64-9c0c926eef916698e1a37c1401ed051033a6f0ae`，248,962,168 bytes，包含 NSIS 安装器与如实标注签名状态的 attestation
+
+本次 GitHub 认证结果与本机 X-16 的 Apple Accepted 结果一致；X-21 正式完成。GitHub 的 Node.js 20 迁移提示来自 `actions/checkout@v4`、`actions/setup-node@v4` 和 `actions/upload-artifact@v4` 的运行时兼容警告，不影响本次双端产物与认证结论。
