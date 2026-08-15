@@ -21,6 +21,10 @@
 - `npm run package:mac`：成功生成 `Meicuo-Moving-1.0.0-mac-arm64.dmg`。
 - `bash scripts/smoke-macos-dmg.sh release/Meicuo-Moving-1.0.0-mac-arm64.dmg`：DMG 只读挂载、
   app 签名结构校验和安装态 `MOVING_PACKAGE_SMOKE_V1` 回执通过。
+- 发现 `/Applications/媒措Moving.app` 仍是未包含 `app-menu.cjs` 的旧包后，先将旧 app 可恢复地
+  移入 `~/.Trash/媒措Moving-before-paste-fix-20260814.app`，再安装新包并通过 `codesign
+  --verify --deep --strict`。真实激活框使用无效探针 `MOVING-PASTE-SMOKE-20260814` 执行
+  `Command+V`，随后 `Command+A/Command+C` 回读逐字一致；探针已清空，未触发激活请求。
 
 ## 购买入口边界
 
