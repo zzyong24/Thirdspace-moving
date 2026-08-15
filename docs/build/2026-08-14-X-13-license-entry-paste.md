@@ -25,6 +25,8 @@
   移入 `~/.Trash/媒措Moving-before-paste-fix-20260814.app`，再安装新包并通过 `codesign
   --verify --deep --strict`。真实激活框使用无效探针 `MOVING-PASTE-SMOKE-20260814` 执行
   `Command+V`，随后 `Command+A/Command+C` 回读逐字一致；探针已清空，未触发激活请求。
+- 用户在新安装包中重新复制文本激活码后复测确认“已经可以了”。此前一次失败时系统剪贴板不含
+  文本类型；最终不增加全局快捷键拦截，以免破坏聊天框的图片或文件粘贴。
 
 ## 购买入口边界
 
