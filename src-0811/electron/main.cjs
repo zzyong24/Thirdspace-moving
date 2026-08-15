@@ -1,6 +1,9 @@
 // Electron 主进程:开窗 + 内嵌 codex app-server 客户端(从实测通过的 appserver-test.mjs 移植)。
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification, safeStorage } = require("electron");
-Menu.setApplicationMenu(null); // 去掉 Electron 默认英文菜单栏(顺带消灭 Ctrl+R 误刷正在生成的回合 / DevTools 快捷键)
+const { installApplicationMenu } = require("./app-menu.cjs");
+// macOS 的复制/粘贴快捷键由原生 Edit roles 提供。保留最小菜单，但不要重新加入
+// reload/forceReload/toggleDevTools，避免误刷正在生成的回合或打开调试面板。
+installApplicationMenu({ Menu, appName: "媒措Moving" });
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const path = require("node:path");
