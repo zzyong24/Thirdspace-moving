@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "initial",
+  "summary": "按用户已确认边界复核：客户端去购买入口与独立官网双产品隔离互不矛盾；客户端删除 UI、bridge 与 IPC 可客观验证，官网的产品、URL、数据与部署验收由既有购买站会话承担。未发现会导致串产品、伪上线、支付终态误判或授权回归的规格缺口。",
+  "findings": []
+}

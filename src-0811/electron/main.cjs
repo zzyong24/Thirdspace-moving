@@ -1469,12 +1469,6 @@ ipcMain.handle("license:clear", async () => {
   try { fs.rmSync(entitlementCachePath, { force: true }); } catch {}
   return true;
 });
-ipcMain.handle("license:purchase", async () => {
-  const verifiedPurchase = managedRuntimeProjection?.links?.purchase;
-  const fallback = new URL(`/app/store/${encodeURIComponent(PRODUCT_IDENTITY.storeSlug)}`, PRODUCT_IDENTITY.growthOrigin).toString();
-  await shell.openExternal(verifiedPurchase || fallback);
-  return true;
-});
 ipcMain.handle("entitlement:bootstrap", async (_e, input) => {
   const result = await entitlementService.bootstrap({ force: !!(input && input.force) });
   managedRuntimeProjection = result.bundle || null;

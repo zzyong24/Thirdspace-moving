@@ -6,6 +6,7 @@ import test from "node:test";
 const root = path.resolve(import.meta.dirname, "..");
 const renderer = fs.readFileSync(path.join(root, "src-0811/dist/assets/index-DIOpOktg.js"), "utf8");
 const main = fs.readFileSync(path.join(root, "src-0811/electron/main.cjs"), "utf8");
+const preload = fs.readFileSync(path.join(root, "src-0811/electron/preload.cjs"), "utf8");
 
 test("Moving renderer exposes Growth entitlement and removes legacy login and fixed recharge UI", () => {
   for (const expected of [
@@ -24,6 +25,12 @@ test("Moving renderer exposes Growth entitlement and removes legacy login and fi
     "选择套餐",
     "自定义金额",
   ]) assert.equal(renderer.includes(forbidden), false, forbidden);
+});
+
+test("Moving activation gate has no purchase-site jump", () => {
+  assert.doesNotMatch(renderer, /购买软件|openLicensePurchase/);
+  assert.doesNotMatch(preload, /openLicensePurchase|license:purchase/);
+  assert.doesNotMatch(main, /ipcMain\.handle\("license:purchase"|\/app\/store\/\$\{encodeURIComponent\(PRODUCT_IDENTITY\.storeSlug\)\}/);
 });
 
 test("Moving main process opens one-time Growth credit portal and managed account projection", () => {

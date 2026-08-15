@@ -14,7 +14,7 @@
 - Purpose：让用户安全领取/迁移媒措Moving授权并进入本地项目；不要求用户配置模型密钥。
 - Data：`API-001..005/028` 的授权、期限、撤权、签名配置与组合状态。
 - Loading：显示“正在核对软件授权”；不闪现输入框。
-- Empty：无授权时提供“领取授权”与“我有旧激活码”。
+- Empty：无授权时只提供正式激活码输入与设备码；购买转化在独立官网完成，客户端不提供购买外链。
 - Error：说明是否绑定/过期/撤权/暂时离线，保留安全参考编号和重试；不暴露完整码。
 - Ready：显示永久/年度与到期信息，进入首页。
 - Back/refresh：激活失败保留非秘密输入；成功后清空输入；返回不重复消费领取凭据。
@@ -26,12 +26,12 @@
 | 使用旧激活码 | existing | `API-002` | legacy code + device → signed status | — | `AC-001` |
 | 刷新授权 | existing | `API-003/028` | current binding → combined projection | — | `AC-007` |
 | 进入客户端 | existing | `API-004/005/028` | short ticket → signed bundle | — | `AC-007` |
-| 购买软件 | existing | `API-015` | open Growth moving store intent | — | `AC-008` |
 
 | AC | Given | When | Immediate feedback | Settled postcondition | Next action | Back/refresh | TEST |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `AC-007` | 未领取或旧码 | 领取/激活 | 按钮进入核对中 | Activity有效且Growth bundle匹配，或明确零写入失败 | 进入首页/修正输入/重试 | 重放不重复建权益 | `TEST-001` |
-| `AC-008` | 无购买码 | 打开购买入口 | 打开受信 Growth 页面 | 客户端本地状态不被“已打开页面”误改 | 购买后领取授权 | 返回后显式刷新 | `TEST-001` |
+`API-015/016` 属于独立购买官网，不绑定到 Electron 页面或 IPC。客户端不得显示“购买软件”按钮，
+也不得从 Growth bundle、fallback URL 或 renderer 脚本打开购买站。
 
 ## `PAGE-002` 首页与真实对话工作台
 

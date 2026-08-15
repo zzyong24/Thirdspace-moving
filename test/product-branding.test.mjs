@@ -48,6 +48,6 @@ test("activation gate uses customer-facing Moving copy", async () => {
   assert.match(renderer, /激活媒措Moving/);
   assert.match(renderer, /请输入旧激活码/);
   assert.match(renderer, /使用旧激活码/);
-  assert.match(renderer, /购买软件/);
+  assert.doesNotMatch(renderer, /购买软件|openLicensePurchase/);
   assert.doesNotMatch(renderer, /卡密|获取卡密/);
 });

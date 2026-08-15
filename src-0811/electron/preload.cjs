@@ -108,7 +108,6 @@ contextBridge.exposeInMainWorld("shotfun", {
   refreshLicense: () => ipcRenderer.invoke("license:refresh"),
   getLicenseDevice: () => ipcRenderer.invoke("license:device"),
   clearLicense: () => ipcRenderer.invoke("license:clear"),
-  openLicensePurchase: () => ipcRenderer.invoke("license:purchase"),
   entitlementBootstrap: (force) => ipcRenderer.invoke("entitlement:bootstrap", { force: !!force }),
   onLicenseChange: (cb) => {
     const h = (_e, v) => cb(v);
