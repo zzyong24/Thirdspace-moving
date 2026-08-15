@@ -7,10 +7,13 @@
   "main": "electron/main.cjs",
   "scripts": {
     "test": "node --test ../test/*.test.mjs",
+    "brand:generate": "node scripts/generate-brand-assets.mjs",
     "runtime:provision": "node scripts/provision-runtime.mjs",
     "release:prepare": "node scripts/prepare-release.mjs",
     "release:verify": "node scripts/secret-scan.mjs .release-app && node scripts/verify-release.mjs",
     "package:mac": "npm run release:prepare && electron-builder --config electron-builder.yml --mac dmg --arm64",
+    "package:mac:test": "npm run release:prepare && electron-builder --config electron-builder.test.yml --mac dmg --arm64",
+    "package:mac:authenticated": "bash scripts/package-macos-authenticated.sh",
     "package:win": "npm run release:prepare && electron-builder --config electron-builder.yml --win nsis --x64"
   },
   "dependencies": {
@@ -28,6 +31,7 @@
     "electron-builder": "26.15.3",
     "ffmpeg-static": "5.3.0",
     "ffprobe-static": "3.1.0",
-    "javascript-obfuscator": "5.5.0"
+    "javascript-obfuscator": "5.5.0",
+    "sharp": "0.34.3"
   }
 }

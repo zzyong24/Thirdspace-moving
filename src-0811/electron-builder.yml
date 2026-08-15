@@ -28,7 +28,6 @@ electronFuses:
   onlyLoadAppFromAsar: true
 mac:
   icon: build-assets/icon.icns
-  identity: "-"
   category: public.app-category.video
   target:
     - target: dmg
@@ -44,6 +43,20 @@ mac:
 dmg:
   title: "媒措Moving ${version}"
   sign: false
+  background: build-assets/dmg-background.png
+  icon: build-assets/icon.icns
+  iconSize: 108
+  window:
+    width: 820
+    height: 500
+  contents:
+    - x: 470
+      y: 224
+      type: file
+    - x: 674
+      y: 224
+      type: link
+      path: /Applications
 win:
   icon: build-assets/icon.ico
   target:

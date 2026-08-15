@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="500" viewBox="0 0 820 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fafbff"/>
+      <stop offset="1" stop-color="#f1efff"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9a76ff"/>
+      <stop offset="1" stop-color="#5b35ed"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#6f53ba" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+  <rect width="820" height="500" fill="url(#bg)"/>
+  <circle cx="56" cy="438" r="170" fill="#ffffff" opacity="0.66"/>
+  <circle cx="744" cy="30" r="126" fill="#8b67fb" opacity="0.06"/>
+  <g transform="translate(34 32)">
+    <rect width="42" height="42" rx="13" fill="url(#brand)"/>
+    <path d="M10 31V14c0-2.4 1.8-4 4.2-4h3.2l4.7 8 4.6-8h3.2c2.4 0 4.1 1.6 4.1 4v17" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 25l4 4-4 4-4-4z" fill="#fff"/>
+    <text x="56" y="19" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" fill="#202130">媒措Moving</text>
+    <text x="56" y="38" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="11" letter-spacing="1.5" fill="#8a8fa3">MACOS 安装</text>
+  </g>
+  <g transform="translate(34 118)">
+    <text font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="29" font-weight="760" fill="#1d2030">
+      <tspan x="0" y="0">把灵感装进来</tspan>
+      <tspan x="0" y="42">让短片动起来</tspan>
+    </text>
+    <text x="0" y="86" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="14" fill="#72788d">拖动应用到“应用程序”，</text>
+    <text x="0" y="110" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="14" fill="#72788d">然后开启你的第一支短片。</text>
+  </g>
+  <line x1="320" y1="28" x2="320" y2="365" stroke="#dfe2ee"/>
+  <g>
+    <text x="570" y="82" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="14" font-weight="700" letter-spacing="1.4" fill="#6544e8">DRAG TO INSTALL · 拖动安装</text>
+    <path d="M548 219c28-24 58-24 84 0" fill="none" stroke="#b9aaff" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M622 207l15 12-15 12" fill="none" stroke="#8063ef" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <line x1="34" y1="365" x2="786" y2="365" stroke="#dfe2ee"/>
+  <g font-family="PingFang SC, Microsoft YaHei, sans-serif">
+    <g transform="translate(34 391)" filter="url(#shadow)">
+      <rect width="232" height="77" rx="16" fill="#fff" stroke="#e5e7f0"/>
+      <text x="20" y="31" font-size="20" font-weight="700" fill="#6848ea">01</text>
+      <text x="60" y="30" font-size="15" font-weight="700" fill="#242737">拿起</text>
+      <text x="60" y="53" font-size="12" fill="#8a8fa3">拖动 Moving 图标</text>
+    </g>
+    <g transform="translate(294 391)" filter="url(#shadow)">
+      <rect width="232" height="77" rx="16" fill="#fff" stroke="#e5e7f0"/>
+      <text x="20" y="31" font-size="20" font-weight="700" fill="#6848ea">02</text>
+      <text x="60" y="30" font-size="15" font-weight="700" fill="#242737">安放</text>
+      <text x="60" y="53" font-size="12" fill="#8a8fa3">移入“应用程序”</text>
+    </g>
+    <g transform="translate(554 391)" filter="url(#shadow)">
+      <rect width="232" height="77" rx="16" fill="#fff" stroke="#e5e7f0"/>
+      <text x="20" y="31" font-size="20" font-weight="700" fill="#6848ea">03</text>
+      <text x="60" y="30" font-size="15" font-weight="700" fill="#242737">开始</text>
+      <text x="60" y="53" font-size="12" fill="#8a8fa3">打开媒措Moving</text>
+    </g>
+  </g>
+</svg>

@@ -43,7 +43,7 @@ jobs:
           # This job receives no signing/update secrets; it only restores a coherent local test signature
           # after Electron Fuses modify the executable.
           CSC_FOR_PULL_REQUEST: "true"
-        run: npm run package:mac
+        run: npm run package:mac:test
 
       - name: Verify app signature, runtime, version and DMG launch
         run: |
