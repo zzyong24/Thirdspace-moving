@@ -1,0 +1,19 @@
+{
+  "schema": "frontend-visible-copy/v1",
+  "task_id": "X-17-KEYCHAINLESS-CUSTOMER-LANGUAGE",
+  "commit_sha": "9c2b5953a7c95bc499d5cada3a7f2f80efa97d90",
+  "captures": [
+    {
+      "checkpoint": "settled-normal",
+      "check_ids": ["TEST-X17-01", "TEST-X17-02", "TEST-X17-03", "TEST-X17-04", "TEST-X17-05", "TEST-X17-06"],
+      "viewport": {"width": 1440, "height": 900},
+      "text": "授权已到期\n激活码已到期，请输入新激活码\n激活码\n请输入已有的媒措Moving激活码\n验证激活码\n重新联网验证\n本机设备码（换机或解绑时提供给管理员）\nfz-preview-device-code\n复制"
+    },
+    {
+      "checkpoint": "settled-minimum",
+      "check_ids": ["TEST-X17-01", "TEST-X17-02", "TEST-X17-03", "TEST-X17-04", "TEST-X17-05", "TEST-X17-06"],
+      "viewport": {"width": 1024, "height": 700},
+      "text": "授权已到期\n激活码已到期，请输入新激活码\n激活码\n请输入已有的媒措Moving激活码\n验证激活码\n重新联网验证\n本机设备码（换机或解绑时提供给管理员）\nfz-preview-device-code\n复制"
+    }
+  ]
+}
