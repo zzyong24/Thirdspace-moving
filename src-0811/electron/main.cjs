@@ -39,9 +39,9 @@ const { prepareLicenseStorage } = require("./license-paths.cjs");
 const { createEntitlementBootstrap, createGrowthClient } = require("./entitlement-bootstrap.cjs");
 const { createQwenAsrBroker, resolveQwenAsrRoute } = require("./qwen-asr-broker.cjs");
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
-const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
+const { intersectSignedModelCatalog, resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
 const { createResponsesChatBridge } = require("./responses-chat-bridge.cjs");
-const { presentCodexEvent } = require("./codex-error-presentation.cjs");
+const { createTextReferenceId, presentCodexEvent } = require("./codex-error-presentation.cjs");
 const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
 const { buildCodexSpawnSpec } = require("./codex-spawn.cjs");
@@ -79,6 +79,22 @@ let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
+function recordTextServiceDiagnostic(rawEvent, presentedError) {
+  try {
+    const raw = JSON.stringify(rawEvent || {});
+    const statusMatch = raw.match(/(?:upstream_status|status)[^0-9]{0,8}(\d{3})/i)
+      || raw.match(/unexpected status\s+(\d{3})/i);
+    const dir = path.join(app.getPath("userData"), "reports");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, "text-service-events.jsonl"), `${JSON.stringify({
+      at: new Date().toISOString(),
+      referenceId: String(presentedError.referenceId || ""),
+      category: String(presentedError.code || "TEXT_SERVICE_ERROR"),
+      method: String(rawEvent?.method || "").slice(0, 120),
+      upstreamStatus: statusMatch ? Number(statusMatch[1]) : null,
+    })}\n`, "utf8");
+  } catch {}
+}
 // 对话框锚定到发起它的窗口(多窗口时不再全锚到第一个窗口)
 function winOf(e) {
   try { const w = e && e.sender && BrowserWindow.fromWebContents(e.sender); if (w) return w; } catch {}
@@ -198,6 +214,7 @@ class CodexClient {
     this.imgTimer = null;
     this.responsesChatBridge = null;
     this.startedConfigRev = 0; // 启动这个引擎时用的 config.configRev(codex:start 复用判定 = 与磁盘现值比对)
+    this.turnReferenceId = "";
   }
   _status(active) {
     const now = Date.now();
@@ -316,7 +333,9 @@ class CodexClient {
   _onLine(line) {
     let v;
     try { v = JSON.parse(line); } catch { console.log("[main] 非JSON行:", line.slice(0, 120)); return; }
-    v = presentCodexEvent(v);
+    const rawEvent = v;
+    v = presentCodexEvent(v, { referenceId: this.turnReferenceId || createTextReferenceId() });
+    if (v !== rawEvent && v?.params?.error?.referenceId) recordTextServiceDiagnostic(rawEvent, v.params.error);
     if (v.method && v.id !== undefined) {
       // 服务端请求(审批/需要用户输入):转发给渲染进程渲染审批卡,等 codex:respond 回执
       console.log(`[main]   ← server-request ${v.method} id=${v.id}`);
@@ -551,6 +570,7 @@ class CodexClient {
   async send(text) {
     if (!this.threadId) throw new Error("codex 尚未启动");
     this.lastUsedAt = Date.now();
+    this.turnReferenceId = createTextReferenceId();
     this._status(true); // 回合起飞
     try {
       return await this.request("turn/start", {
@@ -944,6 +964,33 @@ const DEFAULT_CONFIG = {
   agentInstructionRev: AGENT_INSTRUCTION_REV,
   configRev: 0,
 };
+function projectedModelsFor(capability) {
+  const rows = Array.isArray(managedRuntimeProjection?.models) ? managedRuntimeProjection.models : [];
+  return rows.filter((item) => {
+    const kind = String(item?.kind || "").toLowerCase();
+    if (capability === "text") return !kind || kind === "default" || kind === "chat" || kind === "text" || kind === "text.generate";
+    if (capability === "image") return kind.includes("image");
+    if (capability === "video") return kind.includes("video");
+    return false;
+  });
+}
+function signedModelOrDefault(value, capability, fallback) {
+  const options = projectedModelsFor(capability);
+  if (!options.length) return String(value || fallback || "");
+  const requested = String(value || "").toLowerCase();
+  return (options.find((item) => String(item.model || "").toLowerCase() === requested)
+    || options.find((item) => item.isDefault)
+    || options[0]).model;
+}
+function reconcileSignedModelConfig(config) {
+  if (!Array.isArray(managedRuntimeProjection?.models) || !managedRuntimeProjection.models.length) return config;
+  return {
+    ...config,
+    model: signedModelOrDefault(config.model, "text", DEFAULT_CONFIG.model),
+    imageModel: signedModelOrDefault(config.imageModel, "image", DEFAULT_CONFIG.imageModel),
+    videoModel: signedModelOrDefault(config.videoModel, "video", DEFAULT_CONFIG.videoModel),
+  };
+}
 // ★配置版本号 configRev:每次 config:save 由服务端自增(读现存 rev + 1,不用 Date.now → 单调且可测)。
 //   引擎启动时记住 startedConfigRev;codex:start 复用判定要求 rev 一致,否则强制起新引擎。
 //   于是"改了配置(换大脑/图片模型、审批)但引擎还在跑旧配置"从架构上不可能发生 —— 下一条消息必生效。
@@ -979,20 +1026,21 @@ ipcMain.handle("config:load", () => {
   // configRev 是数值版本号(合法值含 0),不走"空值回填默认"那套字符串校验,原样取磁盘值。
   for (const k of Object.keys(DEFAULT_CONFIG)) { if (k === "configRev") continue; if (!merged[k] || !String(merged[k]).trim()) merged[k] = DEFAULT_CONFIG[k]; }
   merged.configRev = Number(saved && saved.configRev) || 0;
-  return merged;
+  return reconcileSignedModelConfig(merged);
 });
 ipcMain.handle("config:save", (_e, cfg) => {
   try {
     // ★版本号服务端自增:renderer 传什么都以服务端为准(读现存 configRev,没有则 0,保存 +1)。
     const incoming = { ...(cfg || {}) };
     delete incoming.apiKey;
-    const model = String(incoming.model || DEFAULT_CONFIG.model).trim();
+    const model = signedModelOrDefault(incoming.model, "text", DEFAULT_CONFIG.model).trim();
     if (!model) return false;
     const requestedImage = String(incoming.imageModel || DEFAULT_CONFIG.imageModel).trim();
     const next = {
       ...incoming,
       model,
-      imageModel: isStaleImageModel(requestedImage) ? DEFAULT_CONFIG.imageModel : requestedImage,
+      imageModel: signedModelOrDefault(isStaleImageModel(requestedImage) ? DEFAULT_CONFIG.imageModel : requestedImage, "image", DEFAULT_CONFIG.imageModel),
+      videoModel: signedModelOrDefault(incoming.videoModel, "video", DEFAULT_CONFIG.videoModel),
       wireApi: "responses", // Codex 0.141 自定义 provider 只支持 Responses wire
       reasoningEffort: normalizeReasoningEffort(incoming.reasoningEffort),
       modelVerbosity: normalizeModelVerbosity(incoming.modelVerbosity),
@@ -1833,7 +1881,18 @@ function relayModelsContext() {
   const access = resolveManagedRuntimeAccess(cfg);
   const base = String(access.baseUrl).replace(/\/v1\/?$/, "");
   const apiKey = access.apiKey;
-  return { cfg, base, apiKey, cacheKey: relayCatalogCacheKey(base, authState && authState.userId, apiKey) };
+  const signedModels = Array.isArray(managedRuntimeProjection?.models) ? managedRuntimeProjection.models : [];
+  const bundleVersion = Number(managedRuntimeProjection?.bundleVersion) || 0;
+  return {
+    cfg,
+    base,
+    apiKey,
+    // 只要本地存在 Growth 签名投影，就必须继续按托管客户端处理。
+    // 即使客户令牌暂时缺失，也不能降级为直接展示上游完整模型目录。
+    managed: access.managed === true || managedRuntimeProjection?.configured === true || signedModels.length > 0,
+    signedModels,
+    cacheKey: `${relayCatalogCacheKey(base, authState && authState.userId, apiKey)}|bundle:${bundleVersion}`,
+  };
 }
 function clearRelayModelCaches() {
   _relayModelsCaches.clear();
@@ -1861,13 +1920,18 @@ async function loadRelayModels(opts) {
   const cached = getRelayModelsCache(ctx.cacheKey);
   if (!force && cached && Date.now() - cached.at < RELAY_MODELS_CACHE_TTL) return cached.data;
   try {
+    if (ctx.managed && !ctx.signedModels.length) throw new Error("当前渠道尚未发布可用模型");
     const catalog = await fetchRelayModelCatalog({ base: ctx.base, apiKey: ctx.apiKey, timeoutMs: 10000 });
     const at = Date.now();
+    const visibleModels = ctx.managed
+      ? intersectSignedModelCatalog(ctx.signedModels, catalog.models)
+      : catalog.models;
     const data = {
       ok: true,
       at,
       ...catalog,
-      models: preserveModelHealth(catalog.models, cached && cached.data),
+      source: ctx.managed ? "signed-channel-intersection" : "development-provider-catalog",
+      models: preserveModelHealth(visibleModels, cached && cached.data),
     };
     if (data.models.length) setRelayModelsCache(ctx.cacheKey, data);
     return data;

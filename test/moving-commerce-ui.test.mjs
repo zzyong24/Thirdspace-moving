@@ -13,6 +13,8 @@ test("Moving renderer uses customer language and removes legacy login and fixed 
     "媒措Moving",
     "额度中心",
     "由软件自动配置，无需手动设置",
+    "渠道可用文字模型",
+    "默认模型",
     "客户端不估算充值比例",
     "渠道中心",
   ]) assert.match(renderer, new RegExp(expected));

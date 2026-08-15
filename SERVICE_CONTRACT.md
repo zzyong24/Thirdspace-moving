@@ -49,6 +49,8 @@
 - HTTP JSON 请求拒绝未知字段；时间为 RFC3339 UTC，金额为整数 `cents`，积分为整数 `units`。
 - 服务错误统一投影为：`{"error":{"code":"STABLE_CODE","message":"安全用户文案","referenceId":"ref_...","retryable":false}}`。
 - Growth/Activity 保留其既有错误码；Moving 只做稳定映射，不把原始异常、响应体、密钥或完整码回显给 renderer。
+- 文字、图片、视频等模型可选目录以 Growth 已验签 bundle 的 `models[capability]` 为唯一产品权威；供应商 `/v1/models` 仅用于验证当前账号实时可用性。客户端只返回二者按精确模型 ID 的交集，保持 Growth 顺序与唯一默认项，禁止用供应商完整目录扩张渠道白名单。
+- 文字服务失败为每个回合生成唯一、安全的 `referenceId`；renderer 只显示该参考编号，主进程只落脱敏分类、HTTP 状态和稳定供应商错误码，不记录原始响应体、用户原文或凭据。模型返回的 reasoning 字段及 `<think>...</think>` 内部思考内容不得进入正文、会话存档或诊断包。
 - HTTP：`400/422` 输入或版本，`401` 无身份/坏签名，`403` 有身份但越权/撤权，`404` no-leak 不存在，`409` 幂等/版本/状态冲突，`410` 过期/撤权终态，`429` 限流，`503` 权威依赖未配置或不可用。
 
 ### 3.2 幂等与 exact replay

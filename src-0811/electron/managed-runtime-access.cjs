@@ -45,6 +45,42 @@ function selectSignedTextModel(models, configuredModel) {
     || null;
 }
 
+function catalogKind(capability, providerKind) {
+  if (providerKind) return String(providerKind);
+  const value = String(capability || "").toLowerCase();
+  if (!value || value === "default" || value.includes("text") || value.includes("chat")) return "chat";
+  if (value.includes("image")) return "image";
+  if (value.includes("video")) return "video";
+  if (value.includes("audio") || value.includes("transcribe") || value.includes("speech")) return "audio";
+  return value;
+}
+
+function intersectSignedModelCatalog(signedModels, providerModels) {
+  const providerByName = new Map((Array.isArray(providerModels) ? providerModels : [])
+    .filter((item) => item && typeof item.name === "string")
+    .map((item) => [item.name, item]));
+  return (Array.isArray(signedModels) ? signedModels : [])
+    .filter((item) => item && typeof item.model === "string" && item.model.trim())
+    .map((signed) => {
+      const model = signed.model.trim();
+      const live = providerByName.get(model) || null;
+      const accountVisible = live?.accountVisible === true;
+      return {
+        ...(live || {}),
+        name: model,
+        displayName: String(signed.name || model),
+        signedId: String(signed.id || model),
+        kind: catalogKind(signed.kind, live?.kind),
+        isDefault: signed.isDefault === true,
+        accountVisible: live ? live.accountVisible : false,
+        selectable: accountVisible && live?.clientCompatible !== false,
+        clientCompatible: live?.clientCompatible !== false,
+        priceLabel: String(live?.priceLabel || "以额度中心显示为准"),
+        inSignedCatalog: true,
+      };
+    });
+}
+
 function resolveManagedRuntimeAccess(options = {}) {
   const cfg = options.config || {};
   const defaults = options.defaults || {};
@@ -83,6 +119,7 @@ function resolveManagedRuntimeAccess(options = {}) {
 }
 
 module.exports = {
+  intersectSignedModelCatalog,
   isCodexResponsesModel,
   resolveManagedRuntimeAccess,
   selectCodexResponsesModel,

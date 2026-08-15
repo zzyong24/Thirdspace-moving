@@ -47,6 +47,32 @@ test("Chat streaming text is emitted as valid Responses SSE events", () => {
   assert.deepEqual(completed.response.usage, { input_tokens: 3, output_tokens: 2, total_tokens: 5 });
 });
 
+test("Chat streaming strips split internal think tags from customer text", () => {
+  const translator = createChatStreamTranslator({ model: "minimax-m3", responseId: "resp_think" });
+  const events = [
+    ...translator.push({ choices: [{ delta: { content: "<thi" } }] }),
+    ...translator.push({ choices: [{ delta: { content: "nk>internal reasoning" } }] }),
+    ...translator.push({ choices: [{ delta: { content: "</think>你好" } }] }),
+    ...translator.finish(),
+  ];
+  const deltas = events.filter((event) => event.type === "response.output_text.delta").map((event) => event.delta).join("");
+  const completed = events.find((event) => event.type === "response.completed");
+  assert.equal(deltas, "你好");
+  assert.equal(completed.response.output_text, "你好");
+  assert.doesNotMatch(JSON.stringify(events), /internal reasoning|<think>/i);
+});
+
+test("Chat streaming ignores provider reasoning_content", () => {
+  const translator = createChatStreamTranslator({ model: "minimax-m3", responseId: "resp_reasoning" });
+  const events = [
+    ...translator.push({ choices: [{ delta: { reasoning_content: "private chain", content: "答案" } }] }),
+    ...translator.finish(),
+  ];
+  const completed = events.find((event) => event.type === "response.completed");
+  assert.equal(completed.response.output_text, "答案");
+  assert.doesNotMatch(JSON.stringify(events), /private chain/);
+});
+
 test("Chat streaming tool calls are emitted as Responses function_call items", () => {
   const translator = createChatStreamTranslator({ model: "minimax-m3", responseId: "resp_tools" });
   const events = [

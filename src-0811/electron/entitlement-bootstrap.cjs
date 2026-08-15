@@ -218,10 +218,12 @@ function projectBundle(bundle, identity) {
       : [];
   const models = modelRows.map((item) => ({
     id: String(item && item.id || ""),
+    name: String(item && item.name || item && item.model || ""),
     model: String(item && item.model || ""),
     kind: String(item && (item.kind || item.capability) || ""),
     connectionId: String(item && item.connectionId || ""),
     isDefault: !!(item && item.isDefault),
+    settings: isRecord(item && item.settings) ? { ...item.settings } : {},
   })).filter((item) => item.id && item.model);
   const connections = Array.isArray(payload.connections) ? payload.connections.map((item) => ({
     id: String(item && item.id || ""),

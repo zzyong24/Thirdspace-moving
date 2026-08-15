@@ -12,6 +12,7 @@
     "release:prepare": "node scripts/prepare-release.mjs",
     "release:verify": "node scripts/secret-scan.mjs .release-app && node scripts/verify-release.mjs",
     "ui:smoke:x17": "electron scripts/x17-ui-smoke.cjs",
+    "ui:smoke:model-catalog": "electron scripts/model-catalog-ui-smoke.cjs",
     "package:mac": "npm run release:prepare && electron-builder --config electron-builder.yml --mac dmg --arm64",
     "package:mac:test": "npm run release:prepare && electron-builder --config electron-builder.test.yml --mac dmg --arm64",
     "package:mac:authenticated": "bash scripts/package-macos-authenticated.sh",

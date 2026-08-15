@@ -3,7 +3,32 @@ import test from "node:test";
 
 import module from "../src-0811/electron/managed-runtime-access.cjs";
 
-const { resolveManagedRuntimeAccess } = module;
+const { intersectSignedModelCatalog, resolveManagedRuntimeAccess } = module;
+
+test("signed Growth model order is authoritative and provider list only supplies availability", () => {
+  const signed = [
+    { id: "terra", name: "Terra", model: "gpt-5.6-terra", kind: "default", isDefault: false },
+    { id: "minimax", name: "MiniMax M3", model: "minimax-m3", kind: "default", isDefault: true },
+    { id: "image", name: "Image", model: "openai/gpt-image-2-text-to-image", kind: "image.generate", isDefault: true },
+  ];
+  const provider = [
+    { name: "minimax-m3", kind: "chat", accountVisible: true, selectable: true, priceLabel: "按量" },
+    { name: "provider-secret-model", kind: "chat", accountVisible: true, selectable: true, priceLabel: "按量" },
+    { name: "gpt-5.6-terra", kind: "chat", accountVisible: false, selectable: false, priceLabel: "按量" },
+  ];
+  assert.deepEqual(intersectSignedModelCatalog(signed, provider).map((item) => ({
+    name: item.name,
+    displayName: item.displayName,
+    kind: item.kind,
+    accountVisible: item.accountVisible,
+    selectable: item.selectable,
+    isDefault: item.isDefault,
+  })), [
+    { name: "gpt-5.6-terra", displayName: "Terra", kind: "chat", accountVisible: false, selectable: false, isDefault: false },
+    { name: "minimax-m3", displayName: "MiniMax M3", kind: "chat", accountVisible: true, selectable: true, isDefault: true },
+    { name: "openai/gpt-image-2-text-to-image", displayName: "Image", kind: "image", accountVisible: false, selectable: false, isDefault: true },
+  ]);
+});
 
 test("Growth managed runtime overrides legacy account and user-provided keys", () => {
   const result = resolveManagedRuntimeAccess({

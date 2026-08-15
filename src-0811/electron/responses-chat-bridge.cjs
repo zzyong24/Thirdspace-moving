@@ -80,6 +80,61 @@ function normalizeUsage(usage) {
   };
 }
 
+function createInternalThinkFilter() {
+  const open = "<think>";
+  const close = "</think>";
+  let buffer = "";
+  let inside = false;
+
+  function longestTagPrefixSuffix(value, tag) {
+    const lower = value.toLowerCase();
+    for (let size = Math.min(tag.length - 1, value.length); size > 0; size -= 1) {
+      if (lower.endsWith(tag.slice(0, size))) return size;
+    }
+    return 0;
+  }
+
+  function push(value) {
+    buffer += String(value || "");
+    let visible = "";
+    while (buffer) {
+      const lower = buffer.toLowerCase();
+      if (inside) {
+        const end = lower.indexOf(close);
+        if (end >= 0) {
+          buffer = buffer.slice(end + close.length);
+          inside = false;
+          continue;
+        }
+        const keep = longestTagPrefixSuffix(buffer, close);
+        buffer = keep ? buffer.slice(-keep) : "";
+        break;
+      }
+      const start = lower.indexOf(open);
+      if (start >= 0) {
+        visible += buffer.slice(0, start);
+        buffer = buffer.slice(start + open.length);
+        inside = true;
+        continue;
+      }
+      const keep = longestTagPrefixSuffix(buffer, open);
+      visible += keep ? buffer.slice(0, -keep) : buffer;
+      buffer = keep ? buffer.slice(-keep) : "";
+      break;
+    }
+    return visible;
+  }
+
+  function finish() {
+    const visible = inside ? "" : buffer;
+    buffer = "";
+    inside = false;
+    return visible;
+  }
+
+  return { push, finish };
+}
+
 function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomUUID().replace(/-/g, "")}` } = {}) {
   const createdAt = Math.floor(Date.now() / 1000);
   const messageId = `msg_${crypto.randomUUID().replace(/-/g, "")}`;
@@ -90,6 +145,7 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
   let started = false;
   let messageStarted = false;
   let finished = false;
+  const thinkFilter = createInternalThinkFilter();
 
   const response = (status) => ({
     id: responseId,
@@ -141,7 +197,7 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
     if (chunk.usage) usage = normalizeUsage(chunk.usage);
     for (const choice of Array.isArray(chunk.choices) ? chunk.choices : []) {
       const delta = choice?.delta || {};
-      const content = typeof delta.content === "string" ? delta.content : "";
+      const content = thinkFilter.push(typeof delta.content === "string" ? delta.content : "");
       if (content) {
         beginMessage(events);
         text += content;
@@ -192,6 +248,19 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
     finished = true;
     const events = [];
     begin(events);
+    const trailing = thinkFilter.finish();
+    if (trailing) {
+      beginMessage(events);
+      text += trailing;
+      events.push({
+        type: "response.output_text.delta",
+        item_id: messageId,
+        output_index: output.findIndex((item) => item.id === messageId),
+        content_index: 0,
+        delta: trailing,
+        logprobs: [],
+      });
+    }
     if (messageStarted) {
       const index = output.findIndex((item) => item.id === messageId);
       const item = output[index];
