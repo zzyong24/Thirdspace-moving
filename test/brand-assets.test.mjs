@@ -10,14 +10,21 @@ const sourceRoot = path.resolve(testDir, "..", "src-0811");
 const requireFromApp = createRequire(path.join(sourceRoot, "package.json"));
 const sharp = requireFromApp("sharp");
 
-test("brand master has transparent corners and an opaque center", async () => {
+test("brand master fills the native icon plate without white or grey legacy backing", async () => {
   const icon = path.join(sourceRoot, "build-assets", "icon.png");
   const { data, info } = await sharp(icon).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   assert.deepEqual([info.width, info.height], [1024, 1024]);
   const alpha = (x, y) => data[(y * info.width + x) * info.channels + 3];
+  const rgb = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
   assert.equal(alpha(0, 0), 0); assert.equal(alpha(1023, 0), 0);
   assert.equal(alpha(0, 1023), 0); assert.equal(alpha(1023, 1023), 0);
   assert.equal(alpha(512, 512), 255);
+  assert.equal(alpha(512, 0), 255); assert.equal(alpha(0, 512), 255);
+  assert.equal(alpha(1023, 512), 255); assert.equal(alpha(512, 1023), 255);
+  for (const [x, y] of [[512, 0], [0, 512], [1023, 512], [512, 1023]]) {
+    const [red, green, blue] = rgb(x, y);
+    assert.ok(blue > red && red > green, `edge ${x},${y} must stay purple: ${red},${green},${blue}`);
+  }
 });
 
 test("platform icons and branded DMG background have expected formats", async () => {

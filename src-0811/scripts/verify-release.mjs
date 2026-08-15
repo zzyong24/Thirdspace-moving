@@ -21,6 +21,22 @@ const updateSource = fs.readFileSync(path.join(stageDir, "electron", "update-ser
 for (const forbidden of ["fanziai.com/xiaofan-updates", "XiaofanDreamFactory-Setup", "XIAOFAN_UPDATE_FEED_URL"]) {
   if (updateSource.includes(forbidden)) throw new Error(`upstream update authority remains: ${forbidden}`);
 }
+const customerTextExtensions = new Set([".cjs", ".js", ".json", ".md", ".mjs", ".html", ".txt"]);
+const forbiddenLegacyBrands = ["小梵梦工厂", "小梵", "梦工厂"];
+function verifyNoLegacyBrand(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      verifyNoLegacyBrand(absolute);
+      continue;
+    }
+    if (!customerTextExtensions.has(path.extname(entry.name))) continue;
+    const text = fs.readFileSync(absolute, "utf8");
+    const matched = forbiddenLegacyBrands.find((brand) => text.includes(brand));
+    if (matched) throw new Error(`legacy customer brand remains in ${path.relative(stageDir, absolute)}: ${matched}`);
+  }
+}
+verifyNoLegacyBrand(stageDir);
 for (const required of ["electron/main.cjs", "electron/preload.cjs", "electron/local-secret-box.cjs", "dist/index.html", "build-assets/icon.png", "build-assets/update-public-key.pem"]) {
   if (!fs.existsSync(path.join(stageDir, required))) throw new Error(`release file missing: ${required}`);
 }

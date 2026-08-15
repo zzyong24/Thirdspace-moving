@@ -34,8 +34,8 @@ export async function generateVideo(options = {}) {
   appendMediaArgs(args, "audios", [...array(options.audioFiles), ...array(options.audioUrls), ...array(options.audioRefs)]);
   if (options.generateAudio === false) args.push("--no-audio");
   const result = await spawnAndCollect(process.execPath, args, { cwd: projectRoot, env: process.env });
-  if (result.code !== 0) throw new Error(`小梵视频适配器失败: ${(result.stderr || result.stdout).slice(-1500)}`);
-  if (!existsSync(outputPath)) throw new Error("小梵视频任务完成但结果文件未落盘");
+  if (result.code !== 0) throw new Error(`媒措Moving视频适配器失败: ${(result.stderr || result.stdout).slice(-1500)}`);
+  if (!existsSync(outputPath)) throw new Error("媒措Moving视频任务完成但结果文件未落盘");
   const taskNo = /task_id=([^\s)]+)/.exec(result.stdout)?.[1] || "";
   const artifact = { kind: "video", localPath: outputPath, path: outputPath };
   return { ok: true, taskNo, request, artifacts: [artifact], userArtifacts: [artifact], stdout: result.stdout };

@@ -1,9 +1,9 @@
 ---
 name: media-download
-description: 小梵梦工厂媒体下载辅助技能。用于把用户明确提供的抖音、TikTok、YouTube或Bilibili链接保存为本地MP4和清单，为转绘、分析或混剪准备源片。
+description: 媒措Moving媒体下载辅助技能。用于把用户明确提供的抖音、TikTok、YouTube或Bilibili链接保存为本地MP4和清单，为转绘、分析或混剪准备源片。
 ---
 
-# 小梵媒体下载辅助技能
+# 媒措Moving媒体下载辅助技能
 
 先阅读 `{{SKILLS_DIR}}/_shared/xiaofan-runtime-adapter.md`、`references/author-workflow.md` 和作者引用的项目结构说明。
 

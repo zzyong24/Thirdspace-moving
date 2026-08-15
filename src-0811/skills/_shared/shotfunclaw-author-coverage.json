@@ -188,7 +188,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "266b2d7aecf8dcf4c71a56c1c610bae6a9728b85aee7a61aefeed12c9d0a7771",
-      "note": "保留作者原版；实际入口使用小梵扩展后的画布导航。"
+      "note": "保留作者原版；实际入口使用媒措Moving扩展后的画布导航。"
     },
     {
       "source": "drama-gen/references/json-result-recovery.md",
@@ -260,7 +260,7 @@
       "runtime": true,
       "exactCopy": false,
       "destinationSha256": "e5a43e08eb3ca29ed37880ffc5238e7604c02c018182dc0330f5b61d5d12e2dc",
-      "note": "作者提示词构建骨架保留；活动副本把模型字段适配为小梵设置页当前选择。"
+      "note": "作者提示词构建骨架保留；活动副本把模型字段适配为媒措Moving设置页当前选择。"
     },
     {
       "source": "drama-gen/scripts/build-character-main-image-prompts.mjs",
@@ -272,7 +272,7 @@
       "runtime": true,
       "exactCopy": false,
       "destinationSha256": "74755d01fb4f15a85c19401b6795fcc8a986fd8ccd0582642b9f101c0ee90fd3",
-      "note": "作者提示词构建骨架保留；活动副本把模型字段适配为小梵设置页当前选择。"
+      "note": "作者提示词构建骨架保留；活动副本把模型字段适配为媒措Moving设置页当前选择。"
     },
     {
       "source": "drama-gen/scripts/build-video-group-prompts.mjs",
@@ -308,7 +308,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "92d1f0d03c3a19ee821d76eac9485d2ae93ca14e72b087b9bd7dfe1fdac658b8",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/generate-character-reference-videos.mjs",
@@ -320,7 +320,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "a271bb252252609b20e4ea700daabc6e1043d4b5aa4ef69a4d323aae241b8d02",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/generate-storyboard-groups.mjs",
@@ -332,7 +332,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "e2859aa8099d7b0a4a249f0e41db81481fe220af4b49aab09f5d2c896e8639ec",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/generate-storyboards.mjs",
@@ -344,7 +344,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5b069faf347a4027c711d4b05bcaa43234e11607382a03bfd0cedd7c0141e51b",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/generate-video-groups.mjs",
@@ -356,7 +356,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "a2d9f65255e12cb32a0eac14ba3236920761bbb318f499bb12396c66555c36be",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/identify-assets.mjs",
@@ -368,7 +368,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "12339dbe5d4981d30198a929284dbcfda7a48fa8031b94d399f9d0aa3cf5f3db",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/lib/json-artifact-contracts.mjs",
@@ -416,7 +416,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "0a62b8ef57080cab35e398a812ec046222b3df6db25946dc05c6292c051dff32",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/repair-json-artifact.mjs",
@@ -428,7 +428,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "6125ad39892ad5470bab97bb0376a2a19925b998d5b0db950d040ecf39d9a40e",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "drama-gen/scripts/set-visual-style.mjs",
@@ -452,7 +452,7 @@
       "runtime": true,
       "exactCopy": false,
       "destinationSha256": "a9aa6b37a88d7c71adb9eed046d2863b2fde92672c0fb97f75c67d8f9028d7e4",
-      "note": "保留作者校验逻辑，仅新增小梵六个基础资产等效 taskCode 为可接受来源。"
+      "note": "保留作者校验逻辑，仅新增媒措Moving六个基础资产等效 taskCode 为可接受来源。"
     },
     {
       "source": "drama-gen/scripts/write-prompt-owned-json.mjs",
@@ -476,7 +476,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "8858248355b8a9adb811862ae37f1f287782c06a0b48530232d362a61052de62",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "ecommerce-video-agent/agents/openai.yaml",
@@ -548,7 +548,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "03abc83e32c14214133c14593ae40c83547091a5a0a269dda3d46e6050016e40",
-      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由小梵 engine 替代。"
+      "note": "保留原实现；旧 ShotFun 网络调用不直接执行，由媒措Moving engine 替代。"
     },
     {
       "source": "ecommerce-video-agent/SKILL.md",
@@ -560,7 +560,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "9f7159f4b0ea3a5f4c891f83dac2113c69202862c459d4616d89331c7c1aaf97",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "koubo/hyperframes-templates/README.md",
@@ -1208,7 +1208,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "4e8b134989a8374cae5fc171b9c70445e78bae3a483e326d7585774b5f318683",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "koubo/task-skills/scripted-talking-video.md",
@@ -1268,7 +1268,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "939d381d9c9013acc2bffa74d29ae83a50f4077b82996af2c1c85fd9837f1f51",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "other-skills/examples/news-broadcast-input.example.json",
@@ -1508,7 +1508,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "9ea0659cf892192adccdc8e90ea87896af097cc226d19a31e2f79f17728ad381",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "other-skills/task-skills/auto-use-hyperframe-better.md",
@@ -1640,7 +1640,7 @@
       "runtime": false,
       "exactCopy": false,
       "destinationSha256": null,
-      "note": "作者技能包总说明，仅用于开发核对，不作为小梵运行入口。"
+      "note": "作者技能包总说明，仅用于开发核对，不作为媒措Moving运行入口。"
     },
     {
       "source": "shotfun-core/.gitignore",
@@ -1772,7 +1772,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "847db944cc59b56eb06420bef643643debaf7f6fc8a2f37438b7794f5ee408f7",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/asr-transcribe.js",
@@ -1784,7 +1784,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "bebaed749e685e09585ee5b3f1065565cae62fdd77b2aeb23b91f190fdbce68f",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/audio-generate.js",
@@ -1796,7 +1796,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "1de6f62651739772251a85cecae210c257dcd3232ef01fd8230cbdccd9c89ea5",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/batch-run.js",
@@ -1808,7 +1808,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "ebdfd78d525cba68199ca737b9d4b844b62bdf06341a06fd088fb3cb172db889",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/build-asr-aligned-subtitles.py",
@@ -1820,7 +1820,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5a22c1e909aa601ca7177d58e39d6ba40a7917a59241a67527ff1affa1b8b558",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/build-episode01-asr-subtitles.py",
@@ -1832,7 +1832,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "74ae9b95d25d0cb903baa951dc5395855e8025bbeccae8750900d557bb812bfd",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/build-us-story-detailed-storyboard-docs.js",
@@ -1844,7 +1844,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "dae5e00e4d19315aaba887338cdfd0f62525849405f4dc0af78f6e132f7fcbb6",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/build-us-story-revised-storyboards.js",
@@ -1856,7 +1856,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c1bdc3cca8e9d8b9860690c5cfed3bcb2dbdd38c3af7faca21eca058ac8bfdf2",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/burn-episode01-asr-subtitles.py",
@@ -1868,7 +1868,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "f2406f163db9f8825a86677fdefcbe60501a5ff6375a8b2c6380a43defb6cb79",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/burn-episode01-subtitles.py",
@@ -1880,7 +1880,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "34f679f742d9fef85a5f3cddb3dbe24292f3c157394a799cc8033b86752fe25f",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/burn-episode02-03-subtitles.py",
@@ -1892,7 +1892,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "95eb27dad6bad343aeec3f0fe9442ec4e971c7307e0020986f2c88c161a6d833",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/burn-kids-talkshow-subtitles.py",
@@ -1904,7 +1904,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "ace3fe2a3a419a3b55442f002bceb033fcaf050d72f685f91fb2df876ac30f11",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/compose-episode02-03.js",
@@ -1916,7 +1916,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "2f260316d4bccee8a424562ea4256394bb1b4bbbbe5b30579d5df042f0ddfbb1",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/compose-us-story-season1.js",
@@ -1928,7 +1928,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c2756140464e9fa17fff3000dc44140f04172fd1fb13b71a2cbe96d9f9b51d51",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/doctor.js",
@@ -1940,7 +1940,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c1bd90d2e5be3e401ba1e967ab32290ce5fb1dc2f3d9200b382c75384e6f4f71",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/douyin-download.js",
@@ -1952,7 +1952,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "2dd21a6801a3b07b034604f0da0eeabfdd1126c25ecfb541dea2e382f2e9d2a6",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/eagle-blood-ep01-first10-with-refs.js",
@@ -1964,7 +1964,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "1b59af0f0ed987440b004d0630e35dc2b1b3ecffe52ca185c09c8fbdc3820fe0",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/enrich_review_workbench_storyboard_translations.py",
@@ -1976,7 +1976,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "1e4ac67ed3513be65cfd061287036b146199cd12b4ca619752ada9acff18990d",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/enrich-review-workbench-storyboard-translations.js",
@@ -1988,7 +1988,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "6a6dab00b4980a1c50ca9630249866566044cb214137565686901fdd8db6d47a",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/episode01-batch-video.js",
@@ -2000,7 +2000,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "3a28e46faab993d7b739d43a38bb0027f0e6ceed05caf65ee1c034d98bfb7c1e",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/episode02-03-batch-video.js",
@@ -2012,7 +2012,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5e9515b56b116371fff719a5018df2bc7ba8b47a8d7708aeea104dde29f182e8",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/image-generate.js",
@@ -2024,7 +2024,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "d1a5e14ce7af1bf1e353bc29f8a72a4a02a44715407186ace36f51727d6d3b10",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/kids-talkshow-0106-batch-video.js",
@@ -2036,7 +2036,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "396154704e880fe9c84b15f1b1a920d325b9ffa5fe9e91c5293b7735bcbcefca",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/kids-talkshow-batch-video.js",
@@ -2048,7 +2048,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "0b9092a635d73cc99a18bc974a126ffac178c2902dd8be3308090903c9652519",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/koubo-enrich-video.py",
@@ -2060,7 +2060,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "3986085c4f2f949bd4373fa1d79c8161fcf66915fe59e80213bfc09191d03cb5",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/koubo-full-hyperframes-video.py",
@@ -2072,7 +2072,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "b2dc4d76ee6ce81b4fb041fe8556902b4ebad7a2c17c77c05b555b5f24f7b6f9",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/ocr-images.swift",
@@ -2084,7 +2084,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "0340198380f2215adc8c1e0756b72e2431889163aa7bc160c3d20a97e3aab7d2",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/one-shot.js",
@@ -2096,7 +2096,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "fb2f895fe445255dae264258e945616ea8feddd94c91543177505dc0c5f15baf",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/project-assets.js",
@@ -2108,7 +2108,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "074c29e6dd8a7adc3f4e973b41514d41e5bc9bda05c50bc821637015d45c7ec1",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/project-config.js",
@@ -2120,7 +2120,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "cde681703c4676d962774711de783004d8d03661a93ab69852747371b70b9c1c",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/reanalyze-kids-talkshow-ocr.py",
@@ -2132,7 +2132,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "97f99d9bdfc24259a8e9210bda3b8db28ea711038954b69fbf28692e1ba417d1",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/render-sange-video-spec.py",
@@ -2144,7 +2144,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "e4d4d336a190cccd46d45e53c97cc86fff54c51db61a26c5881e9c8d37e3c6d9",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/run-template.js",
@@ -2156,7 +2156,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "74a04ec58ab43c6dddbc8f839dc1eba5351cf498c02fbf7af138ab973c1dee1d",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/run-workflow.js",
@@ -2168,7 +2168,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "72406b829d8cafcb89eae924d75492952f3be84885be2954f579e8b2e6f984f4",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/subtitle-segments-to-srt.py",
@@ -2180,7 +2180,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "d7ab09756bcd18987181b220bcf1786fd86044a0915e216e9e28618c2ca4f955",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/subtitle-us-story-season1.py",
@@ -2192,7 +2192,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "7d604f188fd0df7a60edc4e11ca154cfd863f4549a64e7109d21ee351d7807ac",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/us-story-season1-batch-video.js",
@@ -2204,7 +2204,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c657ff94bd0eb6a6fb8437551975d293323290a21f4d87fd3f6efe8ed7bb89a8",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/us-story-season1-characters.js",
@@ -2216,7 +2216,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "91a7a51c8a1c4c48756394f70e93f6a05d6e15bc169f45b842f108a89836ef86",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/video-analyze.js",
@@ -2228,7 +2228,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "2942b0a31fd395aebdd2c5081c97fccbdfba42d1fb54a572f8e5e4ab02579281",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/video-generate-import.js",
@@ -2240,7 +2240,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "2d5483a40167a5124f2f35842e6bcbb91100173a41d4c81f50ca6b80361f0a92",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/video-generate.js",
@@ -2252,7 +2252,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5c7c0db1df2fabf7aa8324a064d3a4daf803007fec006d572e9c4eb1abe000bc",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/video-process.js",
@@ -2264,7 +2264,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c3a702742cd1ce13beced6e0948e2702dc778ca63c04622945b09454268b8291",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/cli/write-eagle-blood-excellent-rewrite.js",
@@ -2276,7 +2276,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "259e1280a68b598fcb660397169620d0d0208c4359fd44bed44528440bfc702e",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/account-balance.js",
@@ -2288,7 +2288,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "344a09e70f8929cd6beeabefec5ada39219e9cc7b0003414200f2970914e0aaf",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/api-client.js",
@@ -2300,7 +2300,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "bf050dad66ec65524ad0c47cee748616ff0267a7d827c1074ecbf3521dd1ab79",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/capability-schema.js",
@@ -2312,7 +2312,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "911d03871235ec1af7f95b4bd226febf168e01baaf5e12fe4b76040513e3cb2a",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/dump-model-catalog.js",
@@ -2324,7 +2324,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "e4bd8943d7ce4771292d62a19ef464343e4636e031ba7b8edc1448994344e0ee",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/env-loader.js",
@@ -2336,7 +2336,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "9cce8065d8bc57a9e3023d17abca3c2a8e46c8f38ae8d2db2f4a9db614d7fbd5",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/model-json-result.js",
@@ -2348,7 +2348,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "56231587acd55925b9f6d55d65563b9e929455a5e130dc1d4a8a22d73f453c46",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/output-paths.js",
@@ -2360,7 +2360,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "6c289e257d228330d00f97725c322e2b9154cd8115b91271bda027edc55ae49c",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/result-adapter.js",
@@ -2372,7 +2372,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "548628474601859b53e2964c56886b49dee70aaafd66777af6dad0201df14778",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/schema-runtime.js",
@@ -2384,7 +2384,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c091109945b4cb255edca8a3691d66eb790f5562aa40b24f987daeb2c2733b4b",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/shotfun-service.js",
@@ -2396,7 +2396,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "f7806ba7b2da850ae4f4a5c8e9dd785c4ed02fac9a1f51266e52b1e033c80380",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/task-registry.js",
@@ -2408,7 +2408,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "a5662eacfbf3281cecb91496b43c7f619514816ffde737e71e20cc57bcbfaa9e",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/task-selector.js",
@@ -2420,7 +2420,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "59cf0313beb7efec48ab08b6c9c828c5baa87b5d0389a0152c6d19b4ad3bdd24",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/core/workflow-runtime.js",
@@ -2432,7 +2432,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "e2b46946134a013d857303fc12a6784aabb5d11f36d9393dbb7669d53bfdbbf7",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/ensure-yt-dlp.sh",
@@ -2444,7 +2444,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5ba0f5ee3e1dbe8f2ef80446c2469ac4a11f946d353e4f52cf69ec9c0a035bc6",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/generate_eagle_blood_scene_dialogue_drafts.js",
@@ -2456,7 +2456,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "4e0ded749c0511b8a34f0dfbf0103674c7be380cbfbb5395413e0babb2efc799",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/generate_eagle_blood_storyboards.js",
@@ -2468,7 +2468,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "d196fb9727a39036ee0f103ce7b9c87ccc94551affb7cad87e1b01abbbb0c800",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/package.json",
@@ -2480,7 +2480,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "b5f9f946a14ec6c53f86dfb3af2ec31bef21b2bf921060debb39d7f6bdadb1ca",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/asr-transcription-service.js",
@@ -2492,7 +2492,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "47fa753359d275d9010f89112f0737010f4303d226b95ad9868abd75728c4523",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/asset-service.js",
@@ -2504,7 +2504,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "043bb485c8cbb12c9cd530438db2f6eb026353f3f86f063f2b3a20b637747d64",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/audio-generation-service.js",
@@ -2516,7 +2516,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "c5bca6031ed2bb1f7956a5205c3d20bcb5e165fdeeb32724f326e65386d144fd",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/chat-task-service.js",
@@ -2528,7 +2528,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "891ba0e541c9dd6c4a527ccf64540d2b44ee320d3356a3fcf6219f5d82e49cf1",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/image-to-video-service.js",
@@ -2540,7 +2540,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5f0d53190a236697648067859a16d89766bcb2f099fb7a91ab2ecb2feaa45ee8",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/input-params.js",
@@ -2552,7 +2552,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "acbe7fa20f4f0071a2a2bbb8c0b00cab07ac1ee6c6f748b6beb10c9c89f71399",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/project-config-service.js",
@@ -2564,7 +2564,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "fd2066d8c90d2739f1d8ed749c81bc66a739727a8339e79d443ce88fbdf9c2ec",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/text-to-image-service.js",
@@ -2576,7 +2576,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "9a223d72574a0a9b2be4e2ce7f23fc9d024673e3cd13ad788563ad84d8783485",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/video-analysis-proxy.js",
@@ -2588,7 +2588,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "8f7760d3221b03f13df0586f35b48d74c9a80aa4de09f043250f1c66a3c2d1b5",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/video-analysis-service.js",
@@ -2600,7 +2600,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "70ae3dbff358fb751dbd6463bd36ac701644b483be0c75d21e86f7626e859798",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/video-processing-service.js",
@@ -2612,7 +2612,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "6a9b4ddc97495474c7d45a75d5a581d01c96aee1223cb682f5d04098520dc2d1",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/services/voice-catalog.js",
@@ -2624,7 +2624,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "788f98e27cd17153966874235a48336320ae75996549e49526dee681d598cfc6",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/vendor/jsonrepair/LICENSE.md",
@@ -2636,7 +2636,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "fd50f5abb7eeb614c8d1293b9f239a5238d7536e3a9a9a8929a082c82d12b3fd",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/vendor/jsonrepair/NOTICE.md",
@@ -2648,7 +2648,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "ac4f996d1b38b72daabf60b8175ec8dfcaed652193e86096dfa854a8b49e3d4e",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/vendor/jsonrepair/regular/jsonrepair.js",
@@ -2660,7 +2660,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "5445da35cc8dffe918ecb22d2b51ec66a1021195c6cb6e3195ae55e204423a9e",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/vendor/jsonrepair/utils/JSONRepairError.js",
@@ -2672,7 +2672,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "760bbdf77243afe6da53aad48520423c2b3da2e15838ca89cb118e87067ef130",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/vendor/jsonrepair/utils/stringUtils.js",
@@ -2684,7 +2684,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "4811ee3e565705d7c1fbf9b98921a5adc830b561a5fba16ff32cd2642594cc27",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/workflows/news-broadcast-video-workflow.js",
@@ -2696,7 +2696,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "11421bfba4c8cdbb39d56d809bc413b72b0c01c63dd73437079c30b1f73111ac",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/workflows/single-shot-workflow.js",
@@ -2708,7 +2708,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "89d7f792b3d65e9d865134992fc2efb45141a99bf56cc7238e4748933f0cbd20",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/scripts/workflows/video-subtitle-workflow.js",
@@ -2720,7 +2720,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "30c922df149e52b8cdb3c6a076bb0fd4f68661be0d8ea986eb05175fcf5e3a16",
-      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由小梵 engine 替代。"
+      "note": "保留原实现供业务语义核对；禁止直连旧 ShotFun，运行时由媒措Moving engine 替代。"
     },
     {
       "source": "shotfun-core/shotfun-output/projects/default/runs/image-0c03a6bf/images/image-01.png",
@@ -3032,7 +3032,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "b4b2f8f6b58465cb537aa5e0242cdb137cf292098d9096c388ea208bbba8a4a6",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "shotfun-core/tests/cli/batch-run.test.js",
@@ -3380,7 +3380,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "8b89e1a0d21b33f0fffc7005a5ad5a732449c1ab024a8109920a1ec19034c5c4",
-      "note": "保留作者原版；实际入口使用小梵扩展后的画布导航。"
+      "note": "保留作者原版；实际入口使用媒措Moving扩展后的画布导航。"
     },
     {
       "source": "shotfun-drama-localization-pipeline/references/production-procedure.md",
@@ -3488,7 +3488,7 @@
       "runtime": true,
       "exactCopy": false,
       "destinationSha256": "e1c5d79e94b2d227ad68dde6b9c398c74a1b0a8cd0cae0ccca82641a37394c55",
-      "note": "保留作者画布动作与回滚逻辑，只把角色重生图改接小梵图片引擎，并让软件设置页模型覆盖旧载荷。"
+      "note": "保留作者画布动作与回滚逻辑，只把角色重生图改接媒措Moving图片引擎，并让软件设置页模型覆盖旧载荷。"
     },
     {
       "source": "shotfun-drama-localization-pipeline/scripts/redraw-canvas-action.test.mjs",
@@ -3848,7 +3848,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "4024ef87341757f63ea2fae6632b8789388c10008965c9bd6266f29179dd1378",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     },
     {
       "source": "universal/references/project-structure.md",
@@ -3884,7 +3884,7 @@
       "runtime": true,
       "exactCopy": true,
       "destinationSha256": "f0559ca9d4d7ac11c8aa6ee2f349e27c41f2903bc9ce9347556d2189d88aef40",
-      "note": "原文保存；小梵入口 SKILL.md 负责路径、接口和模型适配。"
+      "note": "原文保存；媒措Moving入口 SKILL.md 负责路径、接口和模型适配。"
     }
   ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小梵运行适配副本：业务骨架保持作者原文，只替换网络与运行依赖。
+// 媒措Moving运行适配副本：业务骨架保持作者原文，只替换网络与运行依赖。
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

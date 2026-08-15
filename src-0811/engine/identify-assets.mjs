@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 小梵本地基础资产识别：替代作者服务器未随包提供的角色/场景/道具 taskCode。
-// 默认只编译提示词计划，不联网；--execute 才调用当前小梵中转站文本模型。
+// 媒措Moving本地基础资产识别：替代作者服务器未随包提供的角色/场景/道具 taskCode。
+// 默认只编译提示词计划，不联网；--execute 才调用当前模型服务文本模型。
 
 import { createHash } from "node:crypto";
 import {
@@ -149,7 +149,7 @@ export function prepareAssetIdentification({
   const existing = Object.fromEntries(normalizedKinds.map((kind) => [kind, readExistingRecords(root, kind)]));
   const templates = Object.fromEntries(normalizedKinds.map((kind) => {
     const path = resolve(skillsDir, "drama-gen", "prompts", "xiaofan-asset-identification", `${ASSET_KIND_CONFIG[kind].promptStem}.${normalizedLanguage}.md`);
-    if (!existsSync(path)) throw new Error(`缺小梵资产提示词模板: ${path}`);
+    if (!existsSync(path)) throw new Error(`缺媒措Moving资产提示词模板: ${path}`);
     return [kind, { path, text: readFileSync(path, "utf8") }];
   }));
   const sourceSha256 = sha256(source.content);
@@ -239,7 +239,7 @@ export async function runPreparedAssetIdentification(prepared, options = {}, dep
     throw new Error("缺 FANZI_BASE_URL/FANZI_KEY，未提交任何文本模型请求");
   }
   if (execute && /(^|\.)shotfun\.cn|open\.shotfun/i.test(text(options.baseUrl))) {
-    throw new Error("禁止把小梵等效资产任务提交到旧 ShotFun Provider");
+    throw new Error("禁止把媒措Moving等效资产任务提交到旧 ShotFun Provider");
   }
 
   const runJob = async (job) => {
@@ -881,7 +881,7 @@ function required(value, label) {
 }
 
 function printHelp() {
-  console.log(`小梵角色/场景/道具基础识别（作者隐藏 taskCode 的本地等效实现）
+  console.log(`媒措Moving角色/场景/道具基础识别（作者隐藏 taskCode 的本地等效实现）
 
 用法:
   node identify-assets.mjs --dir <项目目录> [--kind all|character|scene|prop]
@@ -891,6 +891,6 @@ function printHelp() {
 
 默认只编译计划与逐块提示词，零网络、零扣费。
 --apply-responses 读取计划中 responsePath 的当前会话结果并校验落盘。
---execute 显式调用 FANZI_BASE_URL/FANZI_KEY 对应的小梵中转站文本模型。
+--execute 显式调用 FANZI_BASE_URL/FANZI_KEY 对应的模型服务文本模型。
 已有有效 responsePath 会续用；损坏响应绝不自动重交。`);
 }

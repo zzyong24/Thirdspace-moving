@@ -5,7 +5,7 @@ const CANONICAL_LICENSE_DIR = "XiaofanDreamFactory";
 const LICENSE_FILE = "license.json";
 const LEGACY_APP_DIRS = Object.freeze([
   "shotfun-rebuild",
-  "小梵梦工厂",
+  "\u5c0f\u68b5\u68a6\u5de5\u5382", // legacy migration key; never presented to customers
   "xiaofan-dream-factory",
   "fanzi-dreamfactory",
 ]);

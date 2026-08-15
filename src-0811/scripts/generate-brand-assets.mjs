@@ -10,12 +10,50 @@ const assets = path.join(root, "build-assets");
 const source = path.join(assets, "icon-source.png");
 const output = path.join(assets, "icon.png");
 const iconset = path.join(assets, "icon.iconset");
-// The inherited PNG was antialiased against opaque white. Inset the alpha mask by
-// three pixels so the old white matte is removed instead of becoming a Dock halo.
-const mask = Buffer.from('<svg width="1024" height="1024" xmlns="http://www.w3.org/2000/svg"><rect x="51" y="51" width="922" height="922" rx="267" fill="#fff"/></svg>');
-
-await sharp(source).ensureAlpha().composite([{ input: mask, blend: "dest-in" }])
-  .png({ compressionLevel: 9, adaptiveFiltering: true }).toFile(output);
+// The inherited artwork has opaque white corners and a 5% transparent inset. On
+// current macOS that is treated as a legacy glyph and placed inside a grey system
+// tile. Rebuild the purple plate to the canvas edge, then recover only the white M
+// mark from the inherited artwork. This also guarantees that antialiased edge
+// pixels carry purple RGB rather than the old white matte.
+const size = 1024;
+const cropInset = 48;
+const sourcePixels = await sharp(source)
+  .extract({ left: cropInset, top: cropInset, width: size - cropInset * 2, height: size - cropInset * 2 })
+  .resize(size, size, { fit: "fill", kernel: sharp.kernel.lanczos3 })
+  .removeAlpha()
+  .raw()
+  .toBuffer();
+const iconPixels = Buffer.alloc(size * size * 3);
+const corners = {
+  topLeft: [145, 101, 255],
+  topRight: [119, 72, 246],
+  bottomLeft: [121, 80, 247],
+  bottomRight: [87, 48, 232],
+};
+const mix = (a, b, amount) => Math.round(a + (b - a) * amount);
+for (let y = 0; y < size; y += 1) {
+  const fy = y / (size - 1);
+  for (let x = 0; x < size; x += 1) {
+    const fx = x / (size - 1);
+    const offset = (y * size + x) * 3;
+    const background = [0, 1, 2].map((channel) => mix(
+      mix(corners.topLeft[channel], corners.topRight[channel], fx),
+      mix(corners.bottomLeft[channel], corners.bottomRight[channel], fx),
+      fy,
+    ));
+    const insideMarkBounds = x >= 180 && x <= 900 && y >= 175 && y <= 760;
+    const sourceWhite = Math.min(sourcePixels[offset], sourcePixels[offset + 1], sourcePixels[offset + 2]);
+    const markAlpha = insideMarkBounds ? Math.max(0, Math.min(1, (sourceWhite - 190) / 62)) : 0;
+    iconPixels[offset] = mix(background[0], 255, markAlpha);
+    iconPixels[offset + 1] = mix(background[1], 255, markAlpha);
+    iconPixels[offset + 2] = mix(background[2], 255, markAlpha);
+  }
+}
+const mask = Buffer.from(`<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect width="${size}" height="${size}" rx="230" fill="#fff"/></svg>`);
+await sharp(iconPixels, { raw: { width: size, height: size, channels: 3 } })
+  .composite([{ input: mask, blend: "dest-in" }])
+  .png({ compressionLevel: 9, adaptiveFiltering: true })
+  .toFile(output);
 
 fs.rmSync(iconset, { recursive: true, force: true });
 fs.mkdirSync(iconset, { recursive: true });
