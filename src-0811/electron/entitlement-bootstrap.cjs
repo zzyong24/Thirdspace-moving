@@ -270,7 +270,7 @@ function createGrowthClient(options = {}) {
   }
 
   async function get(route, ticket, query) {
-    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法访问 Growth");
+    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法同步会员与 AI 额度");
     const url = new URL(route, parsedOrigin);
     for (const [key, value] of Object.entries(query || {})) {
       if (Array.isArray(value)) for (const item of value) url.searchParams.append(key, String(item));
@@ -304,7 +304,7 @@ function createGrowthClient(options = {}) {
   }
 
   async function post(route, ticket, body, idempotencyKey) {
-    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法访问 Growth");
+    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法同步会员与 AI 额度");
     const url = new URL(route, parsedOrigin);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), requestTimeoutMs);

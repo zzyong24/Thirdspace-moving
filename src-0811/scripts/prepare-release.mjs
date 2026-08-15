@@ -31,6 +31,7 @@ fs.writeFileSync(path.join(stageDir, "package.json"), `${JSON.stringify(runtimeP
 
 const protectedFiles = [
   "electron/license-service.cjs",
+  "electron/local-secret-box.cjs",
   "electron/entitlement-bootstrap.cjs",
   "electron/managed-credential-store.cjs",
   "electron/responses-chat-bridge.cjs",
@@ -90,7 +91,9 @@ const policy = {
     asar: true,
     embeddedAsarIntegrityValidation: true,
     onlyLoadAppFromAsar: true,
-    osCredentialEncryption: true,
+    osCredentialEncryption: false,
+    deviceBoundLicenseEncryption: "AES-256-GCM+scrypt",
+    managedCredentialPersistence: "memory-only",
     rendererObfuscated: Boolean(renderer),
     protectedFiles,
   },

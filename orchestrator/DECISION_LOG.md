@@ -1,6 +1,23 @@
 # Decision Log
 
 ```text
+ID: DEC-027
+Date: 2026-08-15
+Stage: 4-build（授权存储与客户语言）
+Type: user-confirmation
+Decision: 媒措Moving 不再在启动、激活、刷新或创作链路访问 macOS Keychain / Windows Credential Manager。完整激活码改用绑定产品与设备的应用内 AES-256-GCM 密文保存；平台下发的模型运行凭据只保留在 Electron 主进程内存，进程退出即清除。旧 safeStorage 数据不自动读取或删除，升级后通过一次重新激活迁移。客户界面只使用软件授权、会员、有效期、AI额度、额度中心和自动配置等产品语言，不显示 Activity、Growth、OmniHi、API Key、provider、token、签名配置等内部系统或实现术语。
+Rationale: 当前每次启动都会解密激活码并读取受管凭据，导致 macOS 弹出钥匙串授权；用户明确认为该交互没有必要，并指出“期限以 Activity 为准”等跨系统术语对客户无意义。CreatorOS 已验证用户侧授权可采用应用内加密且不自动读取旧 Keychain；Moving 的短期模型凭据可在每次进程按有效授权重新取得，无需持久化。
+Pattern-Ref: none（用户直接确认安全体验与产品语言边界；实现采用既有 Node crypto 和现有短票取凭据链路）
+Asset-Ref: Thirdspace-creator DEC-SEC-043 与 license.rs 仅作已验证模式参考，不复制品牌或数据
+Source: 用户2026-08-15：“每次一打开APP，它就要……钥匙串……没必要”“期限以 Activity 为准……用户端只知道一个……尽量少用内部系统术语”
+Affected Artifacts: docs/specs/2026-08-15-X-17-keychainless-customer-language.md, UI_RULES.md, PAGE_SPEC.md, src-0811/electron, src-0811/dist, tests, BACKLOG.md
+Invalidates: X-10 中 license/managed credential 必须使用 Electron safeStorage 的实现选择；任何客户界面暴露内部服务名称或“密钥”术语的文案
+Owner: user
+Revisit Trigger: 服务端提供不需要本地激活码的设备绑定票据，或用户重新选择系统钥匙串作为可见安全交互
+Status: active
+```
+
+```text
 ID: DEC-026
 Date: 2026-08-14
 Stage: 4-build（v1.0发布工程与双端交付）

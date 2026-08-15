@@ -8,7 +8,7 @@ project:
   name: "媒措Moving"
   artifact_root: "."
   current_stage: "4-build"
-  updated_at: "2026-08-14"
+  updated_at: "2026-08-15"
 
 stages:
   "1-plan":

@@ -9,5 +9,7 @@
   ],
   "program_completion_required": true,
   "receipt_policy": "required",
-  "frontend_verify_commands": {}
+  "frontend_verify_commands": {
+    "moving:x17-desktop": "cd src-0811 && npm test && npm run ui:smoke:x17 -- --output-dir /tmp/moving-x17-ui-validation"
+  }
 }

@@ -70,8 +70,11 @@ function resolveManagedRuntimeAccess(options = {}) {
       managed: true,
     };
   }
+  const developmentToken = options.allowDevelopmentFallback === true
+    ? String(options.accountToken || options.environmentToken || "")
+    : "";
   return {
-    apiKey: String(options.accountToken || options.environmentToken || ""),
+    apiKey: developmentToken,
     baseUrl: String(cfg.baseUrl || defaults.baseUrl || ""),
     model: String(cfg.model || defaults.model || ""),
     wireApi: String(cfg.wireApi || defaults.wireApi || "responses"),

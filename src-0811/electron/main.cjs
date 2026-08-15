@@ -1,5 +1,5 @@
 // Electron 主进程:开窗 + 内嵌 codex app-server 客户端(从实测通过的 appserver-test.mjs 移植)。
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification, safeStorage } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification } = require("electron");
 const { installApplicationMenu } = require("./app-menu.cjs");
 // macOS 的复制/粘贴快捷键由原生 Edit roles 提供。保留最小菜单，但不要重新加入
 // reload/forceReload/toggleDevTools，避免误刷正在生成的回合或打开调试面板。
@@ -8,10 +8,15 @@ const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
+const PACKAGE_SMOKE_MODE = process.argv.includes("--package-smoke");
 
 // Electron derives userData from package metadata by default. Pin it explicitly so
 // upgrades keep accounts, projects and settings even if installer branding changes.
-const STABLE_USER_DATA_DIR = path.join(app.getPath("appData"), "shotfun-rebuild");
+// Package smoke uses an isolated profile so an already-running customer app cannot
+// consume the single-instance lock and hide the machine-readable smoke receipt.
+const STABLE_USER_DATA_DIR = PACKAGE_SMOKE_MODE
+  ? path.join(app.getPath("temp"), `meicuo-moving-package-smoke-${process.pid}`)
+  : path.join(app.getPath("appData"), "shotfun-rebuild");
 if (path.resolve(app.getPath("userData")) !== path.resolve(STABLE_USER_DATA_DIR)) {
   app.setPath("userData", STABLE_USER_DATA_DIR);
 }
@@ -74,7 +79,6 @@ let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
-const PACKAGE_SMOKE_MODE = process.argv.includes("--package-smoke");
 // 对话框锚定到发起它的窗口(多窗口时不再全锚到第一个窗口)
 function winOf(e) {
   try { const w = e && e.sender && BrowserWindow.fromWebContents(e.sender); if (w) return w; } catch {}
@@ -372,7 +376,7 @@ class CodexClient {
     let apiKey = runtimeAccess.apiKey;
     let providerBaseUrl = runtimeAccess.baseUrl;
     cfg = { ...cfg, baseUrl: providerBaseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
-    if (!apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
+    if (!apiKey) throw new Error("当前创作能力尚未准备好，请联网刷新授权后重试");
     if (runtimeAccess.modelError) throw new Error(runtimeAccess.modelError);
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
     // 当前 Codex 仅支持 Responses wire；Growth 若签发 openai_chat，则在主进程内启用随机鉴权的
@@ -612,10 +616,14 @@ let authState = null; // { base, userId, username, displayName, cookies:{name:va
 
 function loadAuth() {
   try { authState = JSON.parse(fs.readFileSync(AUTH_PATH, "utf8")); } catch { authState = null; }
+  if (authState && typeof authState === "object") delete authState.genToken;
 }
 function saveAuth() {
   try {
-    if (authState) atomicWriteFile(AUTH_PATH, JSON.stringify(authState, null, 2));
+    if (authState) {
+      const { genToken: _memoryOnlyToken, ...persistable } = authState;
+      atomicWriteFile(AUTH_PATH, JSON.stringify(persistable, null, 2));
+    }
     else fs.rmSync(AUTH_PATH, { force: true });
   } catch {}
 }
@@ -1171,6 +1179,7 @@ function resolveManagedRuntimeAccess(cfg = {}) {
     projection: managedRuntimeProjection,
     accountToken: authState && authState.genToken,
     environmentToken: process.env.RELAY_API_KEY,
+    allowDevelopmentFallback: !app.isPackaged && process.env.SHOTFUN_SKIP_LOGIN === "1",
   });
 }
 function batchEnvironment(root) {
@@ -1392,9 +1401,9 @@ const PRODUCT_IDENTITY = loadProductIdentity();
 licenseService = createLicenseService({
   statePath: licenseStorage.statePath,
   mirrorPaths: [licenseStorage.mirrorPath],
-  safeStorage,
   activityOrigin: PRODUCT_IDENTITY.activityOrigin,
   activityPublicKeyBase64: PRODUCT_IDENTITY.activityPublicKeyBase64,
+  productKey: PRODUCT_IDENTITY.productKey,
   projectKey: PRODUCT_IDENTITY.projectKey,
   appVersion: `${PRODUCT_IDENTITY.productKey}/${app.getVersion()}`,
   onChange: (state) => {
@@ -1404,10 +1413,7 @@ licenseService = createLicenseService({
 });
 const growthClient = createGrowthClient({ origin: PRODUCT_IDENTITY.growthOrigin });
 const entitlementCachePath = path.join(app.getPath("userData"), "entitlement", "client-config.json");
-managedCredentialStore = createManagedCredentialStore({
-  filePath: path.join(app.getPath("userData"), "managed-credentials", "omnihi-main.json"),
-  safeStorage,
-});
+managedCredentialStore = createManagedCredentialStore();
 async function syncManagedCredential({ ticket, bundle }) {
   const service = Array.isArray(bundle?.extensions)
     ? bundle.extensions.flatMap((entry) => Array.isArray(entry?.payload?.services) ? entry.payload.services : [])
@@ -1416,7 +1422,7 @@ async function syncManagedCredential({ ticket, bundle }) {
   if (!service) return { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false };
   const response = await growthClient.fetchManagedCredential({ ticket, serviceId: "omnihi-main" });
   if (response?.contractVersion !== "growth-managed-model-credential-v1" || response?.serviceId !== "omnihi-main" || response?.credential?.type !== "api_key" || !response?.credential?.token) {
-    throw new Error("Growth 返回的受管模型凭证无法验证");
+    throw new Error("自动配置返回的内容无法验证，请稍后刷新授权重试");
   }
   managedCredentialStore.save("omnihi-main", response.credential);
   const wallet = response && typeof response.wallet === "object" ? response.wallet : null;
@@ -2137,7 +2143,7 @@ ipcMain.handle("auth:logs", async (_e, opts) => {
           total: 0,
           items: [],
           aggregateOnly: true,
-          message: "模型用量由 Growth 统一聚合，请在 AI 额度中心查看实时余额与充值记录",
+          message: "请在 AI 额度中心查看实时余额与充值记录",
         };
       }
     }
@@ -2385,7 +2391,7 @@ ipcMain.handle("codex:start", async (_e, cfg) => {
       managedRuntimeProjection = entitlement.bundle || null;
       access = resolveManagedRuntimeAccess(cfg || {});
     }
-    if (!access.apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
+    if (!access.apiKey) throw new Error("当前创作能力尚未准备好，请联网刷新授权后重试");
     const existing = sessions.get(convId);
     const curRev = currentConfigRev();
     // 同会话已有活引擎(比如另一个窗口开着同一会话)且配置版本一致 → 直接复用,不重启不丢上下文。

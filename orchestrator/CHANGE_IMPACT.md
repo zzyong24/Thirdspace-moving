@@ -71,3 +71,37 @@
 - 本地聚焦测试、保护/秘密/版本/更新/包结构 Gate 通过。
 - GitHub 同一 commit 的 macOS/Windows jobs 均产出安装包，并在上传前完成安装后真启动 smoke。
 - 无真实证书回执的平台只标注测试/未签名，不宣称正式分发就绪。
+
+---
+
+## Change Request CHG-003
+
+- **Change ID**: `CHG-003`
+- **Requested By**: user
+- **Date**: 2026-08-15
+- **Source Artifact / ID**: `DEC-027`, `NFR-002`, `PAGE-001`, `PAGE-004`
+- **Change Summary**: 删除客户端对系统钥匙串/凭据管理器的运行时依赖，将激活码改为设备绑定应用内密文、模型运行凭据改为进程内存；同时把客户界面的内部系统与凭据术语收口为产品语言。
+- **Reason**: 现有启动路径会要求用户解锁钥匙串，且界面显示 Activity、Growth、API Key 等内部实现，既干扰使用也违背单一产品心智。
+
+### Impact Matrix
+
+| Area | Impacted IDs / Files | Impact Type | Required Action |
+| --- | --- | --- | --- |
+| Security/storage | `NFR-002`, `license-service.cjs`, `managed-credential-store.cjs`, `main.cjs` | revise | 设备绑定 AES-GCM + 内存凭据，删除 `safeStorage` 依赖并补 fail-closed 测试 |
+| Migration | legacy `encryptedCode` | revise | 启动不读取旧密文；以一次重新激活迁移，不自动删除系统条目 |
+| Customer language | `UI_RULES.md`, `PAGE_SPEC.md`, renderer patch | revise | 禁止内部系统/凭据术语，固定授权、会员、有效期、额度中心口径 |
+| Release protection | `prepare-release.mjs`, protection attestation | revise | attestation 改为 device-bound local encryption + memory-only credential，不再声称 OS credential encryption |
+| Validation | focused/full tests, release verify, temporary-user-data smoke | create/revise | 证明无 `safeStorage` 调用、无明文、无落盘运行凭据、无客户界面内部术语 |
+
+### Decision
+
+- **Confirmation Required**: yes
+- **User Decision**: approved in request
+- **Decision Log ID**: `DEC-027`
+- **Manifest Updates Required**: `4-build` 保持 draft；X-17 作为已确认的增量安全切片完成规格审查后实施，不改变服务端合同或父旅程完成权。
+
+### Completion Standard
+
+- X-17 规格审查 PASS 后才开工。
+- 聚焦红绿测试、全量测试、release verify 和临时用户数据目录 Electron 冒烟通过。
+- 不自动读取/删除旧钥匙串数据，不把秘密移到明文或 renderer，不 push、不发布。

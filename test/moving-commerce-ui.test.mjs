@@ -8,11 +8,11 @@ const renderer = fs.readFileSync(path.join(root, "src-0811/dist/assets/index-DIO
 const main = fs.readFileSync(path.join(root, "src-0811/electron/main.cjs"), "utf8");
 const preload = fs.readFileSync(path.join(root, "src-0811/electron/preload.cjs"), "utf8");
 
-test("Moving renderer exposes Growth entitlement and removes legacy login and fixed recharge UI", () => {
+test("Moving renderer uses customer language and removes legacy login and fixed recharge UI", () => {
   for (const expected of [
     "媒措Moving",
-    "Growth 额度中心",
-    "无需输入 API Key",
+    "额度中心",
+    "由软件自动配置，无需手动设置",
     "客户端不估算充值比例",
     "渠道中心",
   ]) assert.match(renderer, new RegExp(expected));
@@ -24,7 +24,22 @@ test("Moving renderer exposes Growth entitlement and removes legacy login and fi
     "¥1 ≈",
     "选择套餐",
     "自定义金额",
+    "Activity 授权",
+    "Growth 额度中心",
+    "OmniHi 密钥",
+    "API Key",
+    "签名下发",
+    "受管模型",
+    "期限以 Activity 为准",
   ]) assert.equal(renderer.includes(forbidden), false, forbidden);
+});
+
+test("Moving main process does not import OS safeStorage or expose internal credential language", () => {
+  assert.doesNotMatch(main, /\bsafeStorage\b/);
+  assert.doesNotMatch(main, /无需输入 API Key|受管模型配置尚未就绪/);
+  assert.match(main, /const \{ genToken: _memoryOnlyToken, \.\.\.persistable \} = authState/);
+  assert.match(main, /allowDevelopmentFallback: !app\.isPackaged/);
+  assert.match(main, /PACKAGE_SMOKE_MODE\s*\? path\.join\(app\.getPath\("temp"\), `meicuo-moving-package-smoke-\$\{process\.pid\}`\)/);
 });
 
 test("Moving activation gate has no purchase-site jump", () => {

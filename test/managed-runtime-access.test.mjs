@@ -28,14 +28,19 @@ test("Growth managed runtime overrides legacy account and user-provided keys", (
   });
 });
 
-test("legacy account token remains a compatibility fallback only when managed access is absent", () => {
+test("legacy account token is ignored unless an explicit development-only fallback is enabled", () => {
   const result = resolveManagedRuntimeAccess({
     config: {},
     defaults: { baseUrl: "https://legacy.example/v1", model: "legacy-model" },
     accountToken: "legacy-account-token",
   });
   assert.equal(result.managed, false);
-  assert.equal(result.apiKey, "legacy-account-token");
+  assert.equal(result.apiKey, "");
+  assert.equal(resolveManagedRuntimeAccess({
+    config: {},
+    accountToken: "development-token",
+    allowDevelopmentFallback: true,
+  }).apiKey, "development-token");
 });
 
 test("a plaintext renderer config key is never accepted as a runtime credential", () => {

@@ -46,8 +46,9 @@ test("activation gate uses customer-facing Moving copy", async () => {
   const renderer = await source("src-0811/dist/assets/index-DIOpOktg.js");
 
   assert.match(renderer, /激活媒措Moving/);
-  assert.match(renderer, /请输入旧激活码/);
-  assert.match(renderer, /使用旧激活码/);
+  assert.match(renderer, /请输入激活码/);
+  assert.match(renderer, /验证激活码/);
+  assert.doesNotMatch(renderer, /旧激活码|请输入旧激活码|使用旧激活码/);
   assert.doesNotMatch(renderer, /购买软件|openLicensePurchase/);
   assert.doesNotMatch(renderer, /卡密|获取卡密/);
 });
