@@ -1,7 +1,7 @@
 # X-29 Growth 付费任务报价预检执行记录
 
-- 状态：客户端主进程、本机代理与视频引擎接线完成，自动化验证通过。
-- 真实付费提交：0。
+- 状态：客户端主进程、本机代理与视频引擎接线完成，自动化验证及真实 5 秒视频闭环通过。
+- 真实付费提交：1（只提交一次，任务号已先写入本地账本）。
 
 ## 实现
 
@@ -16,8 +16,16 @@
 
 ## 验证
 
-- `npm test`：`93 passed`。
+- `npm test`：`95 passed`。
 - 受保护 release stage：`11 protected modules`，secret scan 与 release verify 通过。
 - `electron/main.cjs` 语法检查通过。
 - 新增回归覆盖：loopback bearer、请求不外发、ticket 不进 URL、报价响应校验、余额不足和过期报价
   均在视频提交前阻断。
+- 生产报价：`seedance/seedance-2.0-fast`、5 秒、480p、静音，预计 `1.86000000 CNY`、
+  需要 `93000` 单位；提交前可用 `152003` 单位，允许执行。
+- 真实任务：`job_media_seedance_seedance-_83e3b73c_vsZuyV9TfVo47a-WRBDnRA`；生成过程中一次
+  HTTP 503 只续查同一任务，没有重复提交；120.44 秒完成，下载 1.82 秒。
+- 成片：`artifacts/T165-知行合一-5秒静音样片.mp4`，H.264、496×864、5.042 秒、无音轨、
+  1,064,516 bytes，SHA-256 `9d973e5cce41af8a7d006b4affbb66e190d62309f8d83e7ebb3d1da7e18eb486`。
+- 最新 GitHub 双端流水线：`31955471405`。macOS arm64 已完成 Developer ID 签名、公证、staple、
+  Gatekeeper 和 DMG 启动验证；Windows x64 仍以该 run 的最终结论为准。

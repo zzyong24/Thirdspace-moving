@@ -396,9 +396,19 @@ async function submitTask() {
     }
     console.log(`[gen-video] 付费预检通过：本次预计 ¥${quote.totals.estimatedAmount}，当前 AI 额度足够`);
   }
-  const liveInfo = registryInfo(model);
-  const livePrice = liveInfo?.billing === "per_second" ? `¥${liveInfo.pricePerSecond}/秒` : liveInfo?.billing === "per_call" ? `¥${liveInfo.pricePerCall}/次` : "价格未知";
-  console.log(`[gen-video] 免费预检通过:账号可见 · 统一 /v1/videos 入口 · 动态能力匹配 · 实时价 ${livePrice}`);
+  if (omniHiMedia) {
+    // 受管渠道的可信金额已由上面的 Growth 报价给出；不要再显示供应商清单中缺失的价格字段，
+    // 也不要向用户暴露内部路由术语。
+    console.log("[gen-video] 模型预检通过：当前视频规格可用");
+  } else {
+    const liveInfo = registryInfo(model);
+    const numericPrice = liveInfo?.billing === "per_second" ? Number(liveInfo.pricePerSecond)
+      : liveInfo?.billing === "per_call" ? Number(liveInfo.pricePerCall) : Number.NaN;
+    const livePrice = Number.isFinite(numericPrice)
+      ? (liveInfo.billing === "per_second" ? `¥${numericPrice}/秒` : `¥${numericPrice}/次`)
+      : "价格未知";
+    console.log(`[gen-video] 模型预检通过：当前视频规格可用 · ${livePrice}`);
+  }
   const dur = secondsArg;
 
   // 参考素材解析
