@@ -3,7 +3,12 @@ import test from "node:test";
 
 import module from "../src-0811/electron/responses-chat-bridge.cjs";
 
-const { buildChatCompletionRequest, createChatStreamTranslator } = module;
+const {
+  buildChatCompletionRequest,
+  createChatStreamTranslator,
+  createResponsesChatBridge,
+  isLightweightConversationRequest,
+} = module;
 
 test("Responses request maps instructions, messages, tool calls and outputs to Chat Completions", () => {
   const chat = buildChatCompletionRequest({
@@ -67,6 +72,90 @@ test("bridge explicitly removes the empty Codex tool_search shell", () => {
     ],
   }, { targetModel: "gpt-5.6-sol" });
   assert.deepEqual(chat.tools.map((tool) => tool.function.name), ["exec_command"]);
+});
+
+test("standalone greetings and capability questions use a compact tool-free request", () => {
+  const request = {
+    model: "gpt-5.5",
+    instructions: "x".repeat(20_000),
+    input: [
+      { role: "developer", content: [{ type: "input_text", text: "y".repeat(18_000) }] },
+      { role: "user", content: [{ type: "input_text", text: "<environment_context>runtime</environment_context>" }] },
+      { role: "user", content: [{ type: "input_text", text: "你好" }] },
+      { role: "assistant", content: [{ type: "output_text", text: "你好，我是媒措Moving。" }] },
+      { role: "user", content: [{ type: "input_text", text: "你能干嘛？" }] },
+    ],
+    tools: [{ type: "function", name: "exec_command", parameters: { type: "object" } }],
+    tool_choice: "auto",
+  };
+  assert.equal(isLightweightConversationRequest(request), true);
+  const chat = buildChatCompletionRequest(request, { targetModel: "gpt-5.6-sol" });
+  assert.equal(chat.model, "gpt-5.6-sol");
+  assert.equal(chat.tools, undefined);
+  assert.equal(chat.tool_choice, undefined);
+  assert.equal(chat.messages.length, 2);
+  assert.equal(chat.messages[1].content, "你能干嘛？");
+  assert.ok(JSON.stringify(chat).length < JSON.stringify(request).length * 0.2);
+});
+
+test("fixed capability wording remains lightweight while real action requests do not", () => {
+  assert.equal(isLightweightConversationRequest({ input: [{ role: "user", content: "你可以做什么？" }] }), true);
+  assert.equal(isLightweightConversationRequest({ input: [{ role: "user", content: "你可以做一个视频吗？" }] }), false);
+});
+
+test("creation, file and query intents keep the full agent context and tools", () => {
+  for (const text of ["做一个视频", "读取这个文件", "帮我查一下模型状态"]) {
+    const request = {
+      model: "gpt-5.5",
+      instructions: "full instructions",
+      input: [{ role: "user", content: text }],
+      tools: [{ type: "function", name: "exec_command", parameters: { type: "object" } }],
+    };
+    assert.equal(isLightweightConversationRequest(request), false, text);
+    const chat = buildChatCompletionRequest(request);
+    assert.equal(chat.messages[0].role, "system");
+    assert.equal(chat.tools[0].function.name, "exec_command");
+  }
+});
+
+test("tool history disables compact mode even when the latest text is a greeting", () => {
+  assert.equal(isLightweightConversationRequest({
+    input: [
+      { type: "function_call", call_id: "call_1", name: "exec_command", arguments: "{}" },
+      { type: "function_call_output", call_id: "call_1", output: "ok" },
+      { role: "user", content: "你好" },
+    ],
+  }), false);
+});
+
+test("provider 402 becomes one terminal Responses failure stream", async (t) => {
+  let attempts = 0;
+  const bridge = await createResponsesChatBridge({
+    upstreamBaseUrl: "https://provider.invalid/openai",
+    upstreamToken: "managed-secret",
+    targetModel: "gpt-5.6-sol",
+    fetchImpl: async () => {
+      attempts += 1;
+      return new Response('{"error":{"message":"provider budget 0","token":"must-not-leak"}}', {
+        status: 402,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  t.after(() => bridge.close());
+
+  const response = await fetch(`${bridge.baseUrl}/responses`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${bridge.authToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-5.5", input: [{ role: "user", content: "你好" }], stream: true }),
+  });
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(attempts, 1);
+  assert.match(response.headers.get("content-type"), /text\/event-stream/);
+  assert.match(body, /"type":"response.failed"/);
+  assert.match(body, /"code":"insufficient_quota"/);
+  assert.doesNotMatch(body, /provider budget|must-not-leak|provider\.invalid/);
 });
 
 test("Chat streaming text is emitted as valid Responses SSE events", () => {

@@ -38,7 +38,7 @@ function presentCodexEvent(event, options = {}) {
     code: modelMismatch ? "MODEL_ROUTE_MISMATCH" : (creditInsufficient ? "AI_CREDIT_INSUFFICIENT" : "TEXT_UPSTREAM_UNAVAILABLE"),
     message,
     referenceId,
-    retryable: true,
+    retryable: !creditInsufficient,
   };
   params.message = message;
   params.text = message;

@@ -26,6 +26,7 @@ test("provider 402 is presented as a clear recharge action without endpoint deta
   });
   assert.match(event.params.error.message, /当前 AI 额度不足/);
   assert.match(event.params.error.message, /请先充值后重试/);
+  assert.equal(event.params.error.retryable, false);
   assert.doesNotMatch(event.params.error.message, /https:\/\/|unexpected status/);
 });
 

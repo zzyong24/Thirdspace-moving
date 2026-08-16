@@ -3,6 +3,14 @@ const http = require("node:http");
 
 const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
 const SUPPORTED_CUSTOM_TOOLS = new Set(["apply_patch"]);
+const LIGHTWEIGHT_MAX_CHARS = 40;
+const LIGHTWEIGHT_SYSTEM_INSTRUCTION = [
+  "你是媒措Moving内置创作助手。",
+  "只用简体中文简短回答当前寒暄、致谢、告别、身份或能力问题。",
+  "可以概括软件能帮助用户把想法、脚本或素材转成短视频、电商视频、口播及相关创作方案。",
+  "不要声称已经执行任何操作，也不要提及内部系统、供应商、API、密钥、token、Growth、Activity或OmniHi。",
+].join("");
+const LIGHTWEIGHT_UTTERANCE = /^(?:你好|您好|嗨|哈喽|hello|hi|hey|在吗|谢谢|多谢|好的|好|ok|okay|明白了?|收到|再见|拜拜|你是谁|你叫什么|你能干嘛|你会什么|能做什么|你可以做什么|怎么称呼你)[啊呀吗呢吧哟哦！!？?。.～~]*$/i;
 
 function textFromContent(content) {
   if (typeof content === "string") return content;
@@ -15,6 +23,54 @@ function textFromContent(content) {
   }
   if (parts.every((part) => typeof part === "string")) return parts.join("");
   return parts.map((part) => typeof part === "string" ? { type: "text", text: part } : part);
+}
+
+function plainTextFromContent(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return String(content ?? "");
+  return content.map((part) => typeof part === "string" ? part : String(part?.text || "")).join("");
+}
+
+function hasNonTextContent(content) {
+  if (!Array.isArray(content)) return false;
+  return content.some((part) => typeof part !== "string" && !["input_text", "output_text", "text"].includes(part?.type));
+}
+
+function isRuntimeContextMessage(item) {
+  if (item?.role !== "user") return false;
+  const text = plainTextFromContent(item.content);
+  return /^\s*<(?:environment_context|permissions|user_instructions)\b/i.test(text)
+    || /<environment_context>[\s\S]*<\/environment_context>/i.test(text);
+}
+
+function isLightweightUtterance(text) {
+  const value = String(text || "").trim();
+  return value.length > 0
+    && [...value].length <= LIGHTWEIGHT_MAX_CHARS
+    && LIGHTWEIGHT_UTTERANCE.test(value);
+}
+
+function lightweightUserText(request = {}) {
+  const input = typeof request.input === "string"
+    ? [{ role: "user", content: request.input }]
+    : (Array.isArray(request.input) ? request.input : []);
+  if (!input.length) return "";
+  const userTexts = [];
+  for (const item of input) {
+    if (["function_call", "custom_tool_call", "function_call_output", "custom_tool_call_output"].includes(item?.type)) return "";
+    if (hasNonTextContent(item?.content)) return "";
+    if (isRuntimeContextMessage(item)) continue;
+    if (item?.role === "user") {
+      const text = plainTextFromContent(item.content).trim();
+      if (!isLightweightUtterance(text)) return "";
+      userTexts.push(text);
+    }
+  }
+  return userTexts.at(-1) || "";
+}
+
+function isLightweightConversationRequest(request = {}) {
+  return !!lightweightUserText(request);
 }
 
 function customToolNames(request = {}) {
@@ -60,12 +116,19 @@ function chatTool(tool) {
 }
 
 function buildChatCompletionRequest(request = {}, { targetModel } = {}) {
+  const lightweightText = lightweightUserText(request);
+  const lightweight = !!lightweightText;
   const messages = [];
-  if (request.instructions) messages.push({ role: "system", content: String(request.instructions) });
+  if (lightweight) {
+    messages.push({ role: "system", content: LIGHTWEIGHT_SYSTEM_INSTRUCTION });
+    messages.push({ role: "user", content: lightweightText });
+  } else if (request.instructions) {
+    messages.push({ role: "system", content: String(request.instructions) });
+  }
   const input = typeof request.input === "string"
     ? [{ role: "user", content: request.input }]
     : (Array.isArray(request.input) ? request.input : []);
-  for (const item of input) {
+  for (const item of lightweight ? [] : input) {
     if (item?.type === "function_call") {
       messages.push({
         role: "assistant",
@@ -102,10 +165,10 @@ function buildChatCompletionRequest(request = {}, { targetModel } = {}) {
     stream: request.stream !== false,
   };
   if (result.stream) result.stream_options = { include_usage: true };
-  if (Array.isArray(request.tools) && request.tools.length) {
+  if (!lightweight && Array.isArray(request.tools) && request.tools.length) {
     result.tools = request.tools.map(chatTool).filter(Boolean);
   }
-  if (request.tool_choice !== undefined) {
+  if (!lightweight && request.tool_choice !== undefined) {
     result.tool_choice = request.tool_choice?.type === "function" && request.tool_choice?.name
       ? { type: "function", function: { name: request.tool_choice.name } }
       : request.tool_choice;
@@ -114,6 +177,59 @@ function buildChatCompletionRequest(request = {}, { targetModel } = {}) {
   if (request.top_p !== undefined) result.top_p = request.top_p;
   if (request.max_output_tokens !== undefined) result.max_tokens = request.max_output_tokens;
   return result;
+}
+
+function terminalFailureForStatus(status) {
+  if (status === 402) return {
+    code: "insufficient_quota",
+    message: "当前 AI 额度不足，模型没有开始生成，本次不会重复扣费。请先充值后重试。",
+  };
+  if (status === 401) return { code: "authentication_error", message: "当前创作能力尚未准备好，请稍后重试。" };
+  if (status === 403) return { code: "permission_denied", message: "当前创作能力暂不可用，请联系管理员。" };
+  return null;
+}
+
+function responseFailureEnvelope({ model, status, error = null, responseId }) {
+  return {
+    id: responseId,
+    object: "response",
+    created_at: Math.floor(Date.now() / 1000),
+    status,
+    error,
+    incomplete_details: null,
+    instructions: null,
+    max_output_tokens: null,
+    model: String(model || ""),
+    output: [],
+    output_text: "",
+    parallel_tool_calls: true,
+    previous_response_id: null,
+    reasoning: { effort: null, summary: null },
+    store: false,
+    temperature: null,
+    text: { format: { type: "text" } },
+    tool_choice: "auto",
+    tools: [],
+    top_p: null,
+    truncation: "disabled",
+    usage: null,
+    user: null,
+    metadata: {},
+  };
+}
+
+function writeTerminalFailure(response, { model, code, message }) {
+  const responseId = `resp_${crypto.randomUUID().replace(/-/g, "")}`;
+  response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  sseWrite(response, {
+    type: "response.created",
+    response: responseFailureEnvelope({ model, status: "in_progress", responseId }),
+  });
+  sseWrite(response, {
+    type: "response.failed",
+    response: responseFailureEnvelope({ model, status: "failed", responseId, error: { code, message } }),
+  });
+  response.end("data: [DONE]\n\n");
 }
 
 function normalizeUsage(usage) {
@@ -395,13 +511,20 @@ async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, targe
       const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       const controller = new AbortController();
       request.once("aborted", () => controller.abort());
+      const chatRequest = buildChatCompletionRequest(body, { targetModel });
+      console.log(`[responses-chat-bridge] request mode=${isLightweightConversationRequest(body) ? "lightweight" : "agent"} bytes=${Buffer.byteLength(JSON.stringify(chatRequest))} tools=${Array.isArray(chatRequest.tools) ? chatRequest.tools.length : 0} attempt=1`);
       const upstream = await fetchImpl(upstreamChatUrl(upstreamBaseUrl), {
         method: "POST",
         headers: { Authorization: `Bearer ${upstreamToken}`, "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify(buildChatCompletionRequest(body, { targetModel })),
+        body: JSON.stringify(chatRequest),
         signal: controller.signal,
       });
       if (!upstream.ok || !upstream.body) {
+        const terminalFailure = terminalFailureForStatus(upstream.status);
+        if (terminalFailure) {
+          writeTerminalFailure(response, { model: body.model, ...terminalFailure });
+          return;
+        }
         response.writeHead(upstream.status || 502, { "Content-Type": "application/json" });
         response.end(JSON.stringify({ error: { code: "upstream_unavailable", message: "文字模型服务暂时无法完成请求，请稍后重试" } }));
         return;
@@ -433,4 +556,9 @@ async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, targe
   };
 }
 
-module.exports = { buildChatCompletionRequest, createChatStreamTranslator, createResponsesChatBridge };
+module.exports = {
+  buildChatCompletionRequest,
+  createChatStreamTranslator,
+  createResponsesChatBridge,
+  isLightweightConversationRequest,
+};

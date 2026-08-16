@@ -43,3 +43,4 @@
 {"ts":"2026-08-15T09:41:25.416Z","actor":"taskctl","action":"complete","task":"X-18-DUAL-PLATFORM-RERUN","evidence":"docs/build/2026-08-15-X-18-dual-platform-rerun.md","sha_before":"18722e56b5be","sha_after":"b458727fbc46"}
 {"ts":"2026-08-16T10:30:47.870Z","actor":"taskctl","action":"start","task":"X-24-INCREMENTAL-UPDATE-AUDIT","sha_before":"fcd2ec71cfd0","sha_after":"4279d3cc25cd"}
 {"ts":"2026-08-16T10:33:33.640Z","actor":"taskctl","action":"complete","task":"X-24-INCREMENTAL-UPDATE-AUDIT","evidence":"docs/research/2026-08-16-incremental-update-audit.md","sha_before":"4279d3cc25cd","sha_after":"124b49a5cc64"}
+{"ts":"2026-08-16T11:39:06.673Z","actor":"taskctl","action":"start","task":"X-26-TEXT-TOKEN-EFFICIENCY","sha_before":"2ab88e5f94d3","sha_after":"2b99c5475af4"}
