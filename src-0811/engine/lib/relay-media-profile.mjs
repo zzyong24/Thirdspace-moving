@@ -73,6 +73,7 @@ export function deriveRelayVideoCaps(modelId, tags = "") {
   const silent = /silent|不出声|静音/.test(`${id} ${String(tags || "").toLowerCase()}`);
   let caps;
   if (BINGHUO_VIDEO_IDS.has(id)) caps = binghuoCaps(id);
+  else if (id === "seedance/seedance-2.0-fast") caps = { minDurationSec: 5, maxDurationSec: 15, resolutions: ["480p"], refImages: 8, refVideos: 3, refAudio: 1, v2v: true };
   else if (/^doubao-seedance-2-0/.test(id)) caps = { minDurationSec: 5, maxDurationSec: 15, resolutions: ["480p", "720p", "1080p"], refImages: 8, refVideos: 3, refAudio: 1, v2v: true };
   else if (/^jimeng-sd2-/.test(id)) caps = { minDurationSec: 5, maxDurationSec: 15, resolutions: fixedResolution(id), refImages: /min/.test(id) ? 4 : 8, refVideos: 0, refAudio: 1, v2v: false };
   else if (id === "seedance_2" || /^r[_-]?sd2/.test(id) || /^sd2-/.test(id)) caps = { minDurationSec: 5, maxDurationSec: 15, resolutions: fixedResolution(id), refImages: /^sd2-/.test(id) ? 9 : 8, refVideos: /^sd2-/.test(id) ? 0 : 3, refAudio: 1, v2v: !/^sd2-/.test(id) };
