@@ -128,37 +128,37 @@ function buildChatCompletionRequest(request = {}, { targetModel } = {}) {
   const input = typeof request.input === "string"
     ? [{ role: "user", content: request.input }]
     : (Array.isArray(request.input) ? request.input : []);
+  let pendingToolCalls = [];
+  const flushToolCalls = () => {
+    if (!pendingToolCalls.length) return;
+    messages.push({ role: "assistant", content: null, tool_calls: pendingToolCalls });
+    pendingToolCalls = [];
+  };
   for (const item of lightweight ? [] : input) {
     if (item?.type === "function_call") {
-      messages.push({
-        role: "assistant",
-        content: null,
-        tool_calls: [{
-          id: String(item.call_id || item.id || crypto.randomUUID()),
-          type: "function",
-          function: { name: String(item.name || ""), arguments: String(item.arguments || "") },
-        }],
+      pendingToolCalls.push({
+        id: String(item.call_id || item.id || crypto.randomUUID()),
+        type: "function",
+        function: { name: String(item.name || ""), arguments: String(item.arguments || "") },
       });
       continue;
     }
     if (item?.type === "custom_tool_call") {
-      messages.push({
-        role: "assistant",
-        content: null,
-        tool_calls: [{
-          id: String(item.call_id || item.id || crypto.randomUUID()),
-          type: "function",
-          function: { name: String(item.name || ""), arguments: JSON.stringify({ input: String(item.input || "") }) },
-        }],
+      pendingToolCalls.push({
+        id: String(item.call_id || item.id || crypto.randomUUID()),
+        type: "function",
+        function: { name: String(item.name || ""), arguments: JSON.stringify({ input: String(item.input || "") }) },
       });
       continue;
     }
+    flushToolCalls();
     if (item?.type === "function_call_output" || item?.type === "custom_tool_call_output") {
       messages.push({ role: "tool", tool_call_id: String(item.call_id || ""), content: textFromContent(item.output) });
       continue;
     }
     if (item?.role) messages.push({ role: String(item.role), content: textFromContent(item.content) });
   }
+  flushToolCalls();
   const result = {
     model: String(targetModel || request.model || ""),
     messages,
@@ -526,7 +526,13 @@ async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, targe
           return;
         }
         response.writeHead(upstream.status || 502, { "Content-Type": "application/json" });
-        response.end(JSON.stringify({ error: { code: "upstream_unavailable", message: "文字模型服务暂时无法完成请求，请稍后重试" } }));
+        response.end(JSON.stringify({
+          error: {
+            code: "upstream_unavailable",
+            message: "文字模型服务暂时无法完成请求，请稍后重试",
+            upstream_status: Number(upstream.status || 502),
+          },
+        }));
         return;
       }
       response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", Connection: "keep-alive", "X-Accel-Buffering": "no" });

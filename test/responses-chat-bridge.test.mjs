@@ -56,6 +56,45 @@ test("bridge keeps the Growth-signed target model and converts apply_patch custo
   assert.equal(chat.messages[2].role, "tool");
 });
 
+test("parallel Responses tool calls become one Chat assistant tool_calls message", () => {
+  const chat = buildChatCompletionRequest({
+    model: "gpt-5.5",
+    input: [
+      { role: "assistant", content: "先并行读取。" },
+      { type: "function_call", call_id: "call_1", name: "exec_command", arguments: '{"cmd":"pwd"}' },
+      { type: "function_call", call_id: "call_2", name: "exec_command", arguments: '{"cmd":"ls"}' },
+      { type: "custom_tool_call", call_id: "call_3", name: "apply_patch", input: "*** Begin Patch" },
+      { type: "function_call_output", call_id: "call_1", output: "workspace" },
+      { type: "function_call_output", call_id: "call_2", output: "files" },
+      { type: "custom_tool_call_output", call_id: "call_3", output: "Done" },
+    ],
+    tools: [
+      { type: "function", name: "exec_command", parameters: { type: "object" } },
+      { type: "custom", name: "apply_patch" },
+    ],
+  });
+
+  assert.deepEqual(chat.messages.map((message) => message.role), ["assistant", "assistant", "tool", "tool", "tool"]);
+  assert.equal(chat.messages[1].tool_calls.length, 3);
+  assert.deepEqual(chat.messages[1].tool_calls.map((call) => call.id), ["call_1", "call_2", "call_3"]);
+  assert.equal(chat.messages[1].tool_calls[2].function.name, "apply_patch");
+  assert.equal(chat.messages[1].tool_calls[2].function.arguments, JSON.stringify({ input: "*** Begin Patch" }));
+  assert.deepEqual(chat.messages.slice(2).map((message) => message.tool_call_id), ["call_1", "call_2", "call_3"]);
+});
+
+test("interleaved tool call/output cycles remain separate Chat assistant groups", () => {
+  const chat = buildChatCompletionRequest({
+    input: [
+      { type: "function_call", call_id: "call_1", name: "exec_command", arguments: "{}" },
+      { type: "function_call_output", call_id: "call_1", output: "one" },
+      { type: "function_call", call_id: "call_2", name: "exec_command", arguments: "{}" },
+      { type: "function_call_output", call_id: "call_2", output: "two" },
+    ],
+  });
+  assert.deepEqual(chat.messages.map((message) => message.role), ["assistant", "tool", "assistant", "tool"]);
+  assert.deepEqual(chat.messages.filter((message) => message.role === "assistant").map((message) => message.tool_calls.length), [1, 1]);
+});
+
 test("bridge fails closed for tool types Chat Completions cannot represent", () => {
   assert.throws(() => buildChatCompletionRequest({
     model: "gpt-5.5",
@@ -156,6 +195,28 @@ test("provider 402 becomes one terminal Responses failure stream", async (t) => 
   assert.match(body, /"type":"response.failed"/);
   assert.match(body, /"code":"insufficient_quota"/);
   assert.doesNotMatch(body, /provider budget|must-not-leak|provider\.invalid/);
+});
+
+test("generic upstream rejection exposes only a numeric diagnostic status", async (t) => {
+  const bridge = await createResponsesChatBridge({
+    upstreamBaseUrl: "https://provider.invalid/openai",
+    upstreamToken: "managed-secret",
+    targetModel: "gpt-5.6-sol",
+    fetchImpl: async () => new Response('{"error":{"message":"private provider detail","url":"https://secret.invalid"}}', {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    }),
+  });
+  t.after(() => bridge.close());
+  const response = await fetch(`${bridge.baseUrl}/responses`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${bridge.authToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-5.5", input: [{ role: "user", content: "制作一个短片" }], stream: true }),
+  });
+  const body = await response.text();
+  assert.equal(response.status, 400);
+  assert.match(body, /"upstream_status":400/);
+  assert.doesNotMatch(body, /private provider detail|secret\.invalid|provider\.invalid/);
 });
 
 test("Chat streaming text is emitted as valid Responses SSE events", () => {
