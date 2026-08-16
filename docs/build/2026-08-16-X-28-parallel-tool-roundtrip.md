@@ -2,7 +2,7 @@
 
 - Task：`X-28-PARALLEL-TOOL-ROUNDTRIP`
 - 日期：2026-08-16
-- 状态：代码与本地协议验证通过，等待双端流水线
+- 状态：完成
 
 ## 安装态根因
 
@@ -27,6 +27,15 @@
   - 第一次请求返回 2 个并行本机工具调用；
   - 两个工具完成后第二次请求包含一条 assistant、2 个 `tool_calls` 与按 call_id 对齐的 2 条 tool outputs；
   - 第二轮返回 `MULTI_TOOL_OK`；总请求数 2、重试日志 0。
+
+## GitHub 双端发布验收
+
+- 代码提交：`6380b10fbd7ff2719d197b2458c519cf0d787a75`。
+- Verify：Actions `31946720987`，结论 `success`，与代码提交同 SHA。
+- 手动精确 ref 发布：Actions `31946719949`，结论 `success`：
+  - macOS arm64：Developer ID 签名、Apple 公证、staple、Gatekeeper、DMG 挂载及安装态启动全部通过；artifact `moving-v1.0.0-macos-arm64-6380b10fbd7ff2719d197b2458c519cf0d787a75`，`314,830,159` bytes。
+  - Windows x64：受保护 NSIS 构建、解包态启动、真实安装、安装后启动及卸载全部通过；artifact `moving-v1.0.0-windows-x64-6380b10fbd7ff2719d197b2458c519cf0d787a75`，`248,968,214` bytes。
+- 推送触发的同 SHA `desktop-package` Actions `31946720932` 亦为 `success`；交付以手动精确 ref 运行 `31946719949` 为权威，避免混淆重复产物。
 
 ## 后续架构建议
 
