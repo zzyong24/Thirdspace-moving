@@ -33,6 +33,42 @@ test("Responses request maps instructions, messages, tool calls and outputs to C
   });
 });
 
+test("bridge keeps the Growth-signed target model and converts apply_patch custom tool", () => {
+  const chat = buildChatCompletionRequest({
+    model: "gpt-5.5",
+    input: [
+      { role: "user", content: "update one file" },
+      { type: "custom_tool_call", call_id: "patch_1", name: "apply_patch", input: "*** Begin Patch" },
+      { type: "custom_tool_call_output", call_id: "patch_1", output: "Done" },
+    ],
+    tools: [{ type: "custom", name: "apply_patch", description: "Apply patch" }],
+  }, { targetModel: "gpt-5.6-sol" });
+
+  assert.equal(chat.model, "gpt-5.6-sol");
+  assert.equal(chat.tools[0].function.name, "apply_patch");
+  assert.deepEqual(chat.tools[0].function.parameters.required, ["input"]);
+  assert.equal(chat.messages[1].tool_calls[0].function.arguments, JSON.stringify({ input: "*** Begin Patch" }));
+  assert.equal(chat.messages[2].role, "tool");
+});
+
+test("bridge fails closed for tool types Chat Completions cannot represent", () => {
+  assert.throws(() => buildChatCompletionRequest({
+    model: "gpt-5.5",
+    tools: [{ type: "web_search" }],
+  }), /不支持的智能体工具类型/);
+});
+
+test("bridge explicitly removes the empty Codex tool_search shell", () => {
+  const chat = buildChatCompletionRequest({
+    model: "gpt-5.5",
+    tools: [
+      { type: "tool_search" },
+      { type: "function", name: "exec_command", parameters: { type: "object" } },
+    ],
+  }, { targetModel: "gpt-5.6-sol" });
+  assert.deepEqual(chat.tools.map((tool) => tool.function.name), ["exec_command"]);
+});
+
 test("Chat streaming text is emitted as valid Responses SSE events", () => {
   const translator = createChatStreamTranslator({ model: "minimax-m3", responseId: "resp_test" });
   const first = translator.push({ choices: [{ delta: { content: "你" } }] });
@@ -85,4 +121,19 @@ test("Chat streaming tool calls are emitted as Responses function_call items", (
   assert.equal(done.item.call_id, "call_7");
   assert.equal(done.item.name, "shell");
   assert.equal(done.item.arguments, "{\"cmd\":\"pwd\"}");
+});
+
+test("Chat apply_patch function is restored as a Responses custom tool call", () => {
+  const translator = createChatStreamTranslator({ model: "gpt-5.5", customTools: ["apply_patch"], responseId: "resp_patch" });
+  const events = [
+    ...translator.push({ choices: [{ delta: { tool_calls: [{ index: 0, id: "patch_7", type: "function", function: { name: "apply_patch", arguments: '{"input":"*** Begin' } }] } }] }),
+    ...translator.push({ choices: [{ delta: { tool_calls: [{ index: 0, function: { arguments: ' Patch"}' } }] }, finish_reason: "tool_calls" }] }),
+    ...translator.finish(),
+  ];
+  const delta = events.find((event) => event.type === "response.custom_tool_call_input.delta");
+  const done = events.find((event) => event.type === "response.output_item.done" && event.item.type === "custom_tool_call");
+  assert.equal(delta.delta, "*** Begin Patch");
+  assert.equal(done.item.call_id, "patch_7");
+  assert.equal(done.item.name, "apply_patch");
+  assert.equal(done.item.input, "*** Begin Patch");
 });

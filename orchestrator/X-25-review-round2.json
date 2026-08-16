@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "recheck",
+  "summary": "复核新增的 Codex 0.144.5 抓包证据：model_catalog_json 可加载但不能让供应商 slug 稳定注册本机工具，gpt-5.6-sol 在该版本走 code_mode_only/responses_lite 且普通 app-server 请求 tools=[]。修订方案把本地工具能力档与 Growth 签名真实模型严格分离：能力档仅限 loopback 前，桥在出站前强制改回 Growth 当前签名 model；客户界面、配置与 OmniHi 请求都不出现能力档。custom apply_patch 必须双向显式转换并有失败关闭测试。未改变 Growth 权威、凭据边界、付费确认或发布标准。",
+  "findings": []
+}

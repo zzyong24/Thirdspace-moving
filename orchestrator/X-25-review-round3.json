@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "recheck",
+  "summary": "复核 Codex 0.144.5 精确发布参数抓包：关闭 tool_search/web_search 后仍固定出现一个无名称的 tool_search 壳，但 Moving 没有注册延迟 MCP、连接器或插件工具。规格将其限定为唯一可显式剔除的非 Chat 工具，并要求契约测试锁定；其他未知非函数工具继续失败关闭。真实 Growth model 出站覆盖、custom apply_patch 双向还原、凭据边界和付费边界不变。",
+  "findings": []
+}

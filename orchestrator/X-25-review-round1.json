@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "initial",
+  "summary": "复核撤掉 New API 后的真实抓包根因与修复边界：规格使用 Codex 官方 model_catalog_json 为 Growth 已签名模型补齐工具能力元数据，真实模型 ID 不变；Responses→Chat 只承载 Chat 可表达的函数工具，不伪造 freeform 支持；受管上游凭据仍限主进程内存，目录文件不含秘密；真实验收只做文字与既有视频任务只读查询，禁止新增媒体扣费。双端发布要求同 SHA、macOS 正式公证与 Windows 安装态回读。未发现第二套模型权威、凭据下放或重复扣费风险。",
+  "findings": []
+}

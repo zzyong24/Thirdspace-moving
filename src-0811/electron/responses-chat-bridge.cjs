@@ -2,6 +2,7 @@ const crypto = require("node:crypto");
 const http = require("node:http");
 
 const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+const SUPPORTED_CUSTOM_TOOLS = new Set(["apply_patch"]);
 
 function textFromContent(content) {
   if (typeof content === "string") return content;
@@ -16,7 +17,49 @@ function textFromContent(content) {
   return parts.map((part) => typeof part === "string" ? { type: "text", text: part } : part);
 }
 
-function buildChatCompletionRequest(request = {}) {
+function customToolNames(request = {}) {
+  return new Set((Array.isArray(request.tools) ? request.tools : [])
+    .filter((tool) => tool?.type === "custom" && SUPPORTED_CUSTOM_TOOLS.has(String(tool.name || "")))
+    .map((tool) => String(tool.name)));
+}
+
+function chatTool(tool) {
+  const name = String(tool?.name || tool?.function?.name || "");
+  // Codex 0.144.5 会固定注入 tool_search，即使产品未注册任何延迟 MCP/插件工具。
+  // Chat Completions 没有等价类型；Moving 明确不启用动态工具，故只剔除这个空壳。
+  if (tool?.type === "tool_search" && !name) return null;
+  if (tool?.type === "function") {
+    return {
+      type: "function",
+      function: {
+        name,
+        description: String(tool.description || tool.function?.description || ""),
+        parameters: tool.parameters || tool.function?.parameters || { type: "object", properties: {} },
+        ...(tool.strict !== undefined || tool.function?.strict !== undefined
+          ? { strict: tool.strict ?? tool.function.strict }
+          : {}),
+      },
+    };
+  }
+  if (tool?.type === "custom" && SUPPORTED_CUSTOM_TOOLS.has(name)) {
+    return {
+      type: "function",
+      function: {
+        name,
+        description: String(tool.description || "Apply a patch to workspace files."),
+        parameters: {
+          type: "object",
+          properties: { input: { type: "string", description: "完整补丁文本" } },
+          required: ["input"],
+          additionalProperties: false,
+        },
+      },
+    };
+  }
+  throw new Error("不支持的智能体工具类型");
+}
+
+function buildChatCompletionRequest(request = {}, { targetModel } = {}) {
   const messages = [];
   if (request.instructions) messages.push({ role: "system", content: String(request.instructions) });
   const input = typeof request.input === "string"
@@ -35,30 +78,32 @@ function buildChatCompletionRequest(request = {}) {
       });
       continue;
     }
-    if (item?.type === "function_call_output") {
+    if (item?.type === "custom_tool_call") {
+      messages.push({
+        role: "assistant",
+        content: null,
+        tool_calls: [{
+          id: String(item.call_id || item.id || crypto.randomUUID()),
+          type: "function",
+          function: { name: String(item.name || ""), arguments: JSON.stringify({ input: String(item.input || "") }) },
+        }],
+      });
+      continue;
+    }
+    if (item?.type === "function_call_output" || item?.type === "custom_tool_call_output") {
       messages.push({ role: "tool", tool_call_id: String(item.call_id || ""), content: textFromContent(item.output) });
       continue;
     }
     if (item?.role) messages.push({ role: String(item.role), content: textFromContent(item.content) });
   }
   const result = {
-    model: String(request.model || ""),
+    model: String(targetModel || request.model || ""),
     messages,
     stream: request.stream !== false,
   };
   if (result.stream) result.stream_options = { include_usage: true };
   if (Array.isArray(request.tools) && request.tools.length) {
-    result.tools = request.tools.filter((tool) => tool?.type === "function").map((tool) => ({
-      type: "function",
-      function: {
-        name: String(tool.name || tool.function?.name || ""),
-        description: String(tool.description || tool.function?.description || ""),
-        parameters: tool.parameters || tool.function?.parameters || { type: "object", properties: {} },
-        ...(tool.strict !== undefined || tool.function?.strict !== undefined
-          ? { strict: tool.strict ?? tool.function.strict }
-          : {}),
-      },
-    }));
+    result.tools = request.tools.map(chatTool).filter(Boolean);
   }
   if (request.tool_choice !== undefined) {
     result.tool_choice = request.tool_choice?.type === "function" && request.tool_choice?.name
@@ -135,7 +180,7 @@ function createInternalThinkFilter() {
   return { push, finish };
 }
 
-function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomUUID().replace(/-/g, "")}` } = {}) {
+function createChatStreamTranslator({ model, customTools = [], responseId = `resp_${crypto.randomUUID().replace(/-/g, "")}` } = {}) {
   const createdAt = Math.floor(Date.now() / 1000);
   const messageId = `msg_${crypto.randomUUID().replace(/-/g, "")}`;
   const output = [];
@@ -146,6 +191,7 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
   let messageStarted = false;
   let finished = false;
   const thinkFilter = createInternalThinkFilter();
+  const customNames = new Set(customTools);
 
   const response = (status) => ({
     id: responseId,
@@ -224,20 +270,11 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
           };
           toolCalls.set(index, call);
           output.push(call);
-          events.push({ type: "response.output_item.added", output_index: output.length - 1, item: { ...call } });
         }
         if (callDelta.id) call.call_id = String(callDelta.id);
         if (callDelta.function?.name) call.name += String(callDelta.function.name);
         const args = String(callDelta.function?.arguments || "");
-        if (args) {
-          call.arguments += args;
-          events.push({
-            type: "response.function_call_arguments.delta",
-            item_id: call.id,
-            output_index: output.findIndex((item) => item.id === call.id),
-            delta: args,
-          });
-        }
+        if (args) call.arguments += args;
       }
     }
     return events;
@@ -272,8 +309,25 @@ function createChatStreamTranslator({ model, responseId = `resp_${crypto.randomU
     }
     for (const call of toolCalls.values()) {
       const index = output.findIndex((item) => item.id === call.id);
+      const isCustom = customNames.has(call.name);
+      if (isCustom) {
+        let input = call.arguments;
+        try {
+          const parsed = JSON.parse(call.arguments || "{}");
+          input = String(parsed.input ?? parsed.patch ?? parsed.__arg1 ?? "");
+        } catch {}
+        call.type = "custom_tool_call";
+        call.input = input;
+        delete call.arguments;
+        events.push({ type: "response.output_item.added", output_index: index, item: { ...call, status: "in_progress", input: "" } });
+        if (input) events.push({ type: "response.custom_tool_call_input.delta", item_id: call.id, call_id: call.call_id, output_index: index, delta: input });
+        events.push({ type: "response.custom_tool_call_input.done", item_id: call.id, call_id: call.call_id, output_index: index, input });
+      } else {
+        events.push({ type: "response.output_item.added", output_index: index, item: { ...call, status: "in_progress", arguments: "" } });
+        if (call.arguments) events.push({ type: "response.function_call_arguments.delta", item_id: call.id, output_index: index, delta: call.arguments });
+        events.push({ type: "response.function_call_arguments.done", item_id: call.id, output_index: index, arguments: call.arguments });
+      }
       call.status = "completed";
-      events.push({ type: "response.function_call_arguments.done", item_id: call.id, output_index: index, arguments: call.arguments });
       events.push({ type: "response.output_item.done", output_index: index, item: { ...call } });
     }
     events.push({ type: "response.completed", response: response("completed") });
@@ -293,8 +347,8 @@ function sseWrite(response, event) {
   response.write(`data: ${JSON.stringify(event)}\n\n`);
 }
 
-async function streamChatResponse(upstream, response, model) {
-  const translator = createChatStreamTranslator({ model });
+async function streamChatResponse(upstream, response, model, customTools) {
+  const translator = createChatStreamTranslator({ model, customTools });
   const decoder = new TextDecoder();
   let buffer = "";
   for await (const chunk of upstream.body) {
@@ -315,7 +369,7 @@ async function streamChatResponse(upstream, response, model) {
   response.end("data: [DONE]\n\n");
 }
 
-async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, fetchImpl = fetch } = {}) {
+async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, targetModel, fetchImpl = fetch } = {}) {
   if (!upstreamBaseUrl || !upstreamToken) throw new Error("文字模型桥接配置不完整");
   const authToken = crypto.randomBytes(32).toString("base64url");
   const server = http.createServer(async (request, response) => {
@@ -344,7 +398,7 @@ async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, fetch
       const upstream = await fetchImpl(upstreamChatUrl(upstreamBaseUrl), {
         method: "POST",
         headers: { Authorization: `Bearer ${upstreamToken}`, "Content-Type": "application/json", Accept: "text/event-stream" },
-        body: JSON.stringify(buildChatCompletionRequest(body)),
+        body: JSON.stringify(buildChatCompletionRequest(body, { targetModel })),
         signal: controller.signal,
       });
       if (!upstream.ok || !upstream.body) {
@@ -353,8 +407,9 @@ async function createResponsesChatBridge({ upstreamBaseUrl, upstreamToken, fetch
         return;
       }
       response.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-      await streamChatResponse(upstream, response, body.model);
+      await streamChatResponse(upstream, response, body.model, customToolNames(body));
     } catch (error) {
+      console.warn(`[responses-chat-bridge] ${String(error?.message || "bridge request failed").slice(0, 240)}`);
       if (response.headersSent) {
         sseWrite(response, { type: "error", error: { code: "bridge_error", message: "文字模型服务暂时无法完成请求，请稍后重试" } });
         response.end();

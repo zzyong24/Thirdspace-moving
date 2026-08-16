@@ -80,6 +80,9 @@ let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
+// Codex 0.144.5 只会为其内置直连模型族注册传统 function/custom 工具。
+// 该值只描述本机工具协议；真正发往上游的 model 始终由 Growth 签名配置决定。
+const DIRECT_TOOL_CAPABILITY_MODEL = "gpt-5.5";
 function recordTextServiceDiagnostic(rawEvent, presentedError) {
   try {
     const raw = JSON.stringify(rawEvent || {});
@@ -400,15 +403,18 @@ class CodexClient {
     if (!apiKey) throw new Error("当前创作能力尚未准备好，请联网刷新授权后重试");
     if (runtimeAccess.modelError) throw new Error(runtimeAccess.modelError);
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
+    let codexModel = cfg.model;
     // 当前 Codex 仅支持 Responses wire；Growth 若签发 openai_chat，则在主进程内启用随机鉴权的
     // 127.0.0.1 协议桥。受管长期 token 只由桥持有，绝不交给 Codex 子进程或 renderer。
     if (runtimeAccess.requiresResponsesChatBridge) {
       this.responsesChatBridge = await createResponsesChatBridge({
         upstreamBaseUrl: runtimeAccess.baseUrl,
         upstreamToken: runtimeAccess.apiKey,
+        targetModel: cfg.model,
       });
       providerBaseUrl = this.responsesChatBridge.baseUrl;
       apiKey = this.responsesChatBridge.authToken;
+      codexModel = DIRECT_TOOL_CAPABILITY_MODEL;
       cfg = { ...cfg, baseUrl: providerBaseUrl, wireApi: "responses" };
     }
     // 生成引擎路径 + 工作目录(codex 在这里跑命令、落产物)
@@ -449,7 +455,11 @@ class CodexClient {
       "-c", 'model_providers.relay.env_key="RELAY_API_KEY"',
       "-c", `model_providers.relay.wire_api="${tq(cfg.wireApi || "responses")}"`,
       "-c", `model_provider="${RELAY_PROVIDER_ID}"`,
-      "-c", `model="${tq(cfg.model)}"`,
+      "-c", `model="${tq(codexModel)}"`,
+      // Chat 上游不承载 Codex 自带的 tool_search/web_search；显式关闭，避免桥静默丢工具。
+      "-c", "features.tool_search=false",
+      "-c", "features.web_search=false",
+      "-c", 'web_search="disabled"',
       "-c", `model_reasoning_effort="${normalizeReasoningEffort(cfg.reasoningEffort)}"`,
       "-c", `model_verbosity="${normalizeModelVerbosity(cfg.modelVerbosity)}"`,
       "-c", `approval_policy="${approvalPolicy}"`,
@@ -461,7 +471,7 @@ class CodexClient {
     const codexExe = resolveCodexExe(cfg);
     if (!codexExe) throw new Error("找不到 codex 可执行文件:请在设置里指定,或把 codex 放进 resources/runtime/codex/");
     console.log(`[main] spawn codex: exe=${codexExe}`);
-    console.log(`[main]   home=${codexHome} keyLen=${apiKey.length} model=${cfg.model} work=${this.workDir}`);
+    console.log(`[main]   home=${codexHome} keyLen=${apiKey.length} targetModel=${cfg.model} capabilityProfile=${codexModel} work=${this.workDir}`);
     const spawnEnv = {
       ...process.env,
       CODEX_HOME: codexHome,
@@ -562,7 +572,7 @@ class CodexClient {
       try {
         const resumeParams = buildThreadResumeParams({
           threadId: cfg.resumeThreadId,
-          model: cfg.model,
+          model: codexModel,
           approvalPolicy,
           cwd: this.workDir,
           developerInstructions: devInstructions,
@@ -574,7 +584,7 @@ class CodexClient {
       } catch (e) { console.log(`[main] thread/resume 不可用(${(e && e.message) || e}),新开线程`); }
     }
     if (!this.threadId) {
-      const threadParams = buildThreadParams({ model: cfg.model, approvalPolicy, cwd: this.workDir, developerInstructions: devInstructions });
+      const threadParams = buildThreadParams({ model: codexModel, approvalPolicy, cwd: this.workDir, developerInstructions: devInstructions });
       const ts = await this.request("thread/start", threadParams);
       this.threadId = ts?.thread?.id;
       if (!this.threadId) throw new Error("thread/start 未返回 thread.id");
