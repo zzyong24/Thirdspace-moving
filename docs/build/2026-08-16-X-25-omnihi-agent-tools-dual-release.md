@@ -2,7 +2,7 @@
 
 - Task：`X-25-OMNIHI-AGENT-TOOLS-DUAL-RELEASE`
 - 日期：2026-08-16
-- 当前状态：代码与本地发布校验通过；真实文字工具回读受 OmniHi 402 阻塞；双端流水线待本提交推送后执行
+- 当前状态：代码、本地发布校验和同 SHA 双端正式流水线通过；真实文字工具回读受 OmniHi 402 阻塞
 - SPEC 审核：`PASS[REV:f90df9fc7a03]`
 
 ## 根因结论
@@ -27,7 +27,16 @@ Codex 0.144.5 的工具注册不只依赖模型目录，还受内置模型族和
 - 真实桌面请求：参考编号 `TXT-20260816-09F88B21`，请求已越过本机桥并到达上游；OmniHi 返回 HTTP 402，客户端按“AI 额度不足”归类。
 - 本次没有调用视频、图片或语音生成接口，没有创建新媒体任务。
 
+## 双端发布结果
+
+- GitHub Actions：[desktop-package #31944040044](https://github.com/zzyong24/Thirdspace-moving/actions/runs/31944040044)
+- 发布代码 SHA：`3ef193d5dc4054083d0db023fa8d42c9d9ea0f11`
+- macOS：Developer ID 导入、签名、公证、staple、Gatekeeper、DMG 挂载、未安装态与安装态启动、attestation 和 artifact 上传全部通过。
+- Windows：NSIS 构建、未安装态启动、真实安装/启动/卸载、attestation 和 artifact 上传全部通过。
+- macOS artifact：`moving-v1.0.0-macos-arm64-3ef193d5dc4054083d0db023fa8d42c9d9ea0f11`（artifact id `9262830550`）。
+- Windows artifact：`moving-v1.0.0-windows-x64-3ef193d5dc4054083d0db023fa8d42c9d9ea0f11`（artifact id `9262854458`）。
+- 两端安装包来自同一 SHA；GitHub 的 Node 20 弃用提示只针对 action runtime，未影响构建与验收结论。
+
 ## 尚未完成
 
 - OmniHi 渠道余额恢复后，执行固定 nonce 文件与 X-23 `generation_tasks.json` 的真实只读工具回读。
-- 推送同一提交并等待 macOS 公证包、Windows 安装包两条流水线完成。
