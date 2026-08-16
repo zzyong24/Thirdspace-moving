@@ -46,3 +46,4 @@
 {"ts":"2026-08-16T11:39:06.673Z","actor":"taskctl","action":"start","task":"X-26-TEXT-TOKEN-EFFICIENCY","sha_before":"2ab88e5f94d3","sha_after":"2b99c5475af4"}
 {"ts":"2026-08-16T11:44:58.725Z","actor":"taskctl","action":"complete","task":"X-26-TEXT-TOKEN-EFFICIENCY","evidence":"commit a9edfb5；87项测试、release verify、Codex app-server 402单次请求 smoke 通过","sha_before":"ea4b35df1b3e","sha_after":"3c1c5831ed00"}
 {"ts":"2026-08-16T11:52:37.890Z","actor":"taskctl","action":"start","task":"X-27-TOKEN-FIX-DUAL-PACKAGE","sha_before":"45cffdfe70f3","sha_after":"247973860657"}
+{"ts":"2026-08-16T11:59:46.089Z","actor":"taskctl","action":"complete","task":"X-27-TOKEN-FIX-DUAL-PACKAGE","evidence":"GitHub verify 31945530894 + desktop-package 31945533496；同 SHA 1b2ba23 双端 jobs 与 artifacts 全绿","sha_before":"d265cbbd5371","sha_after":"1ab0066b332e"}
