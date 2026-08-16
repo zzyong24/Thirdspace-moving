@@ -27,5 +27,6 @@
   HTTP 503 只续查同一任务，没有重复提交；120.44 秒完成，下载 1.82 秒。
 - 成片：`artifacts/T165-知行合一-5秒静音样片.mp4`，H.264、496×864、5.042 秒、无音轨、
   1,064,516 bytes，SHA-256 `9d973e5cce41af8a7d006b4affbb66e190d62309f8d83e7ebb3d1da7e18eb486`。
-- 最新 GitHub 双端流水线：`31955471405`。macOS arm64 已完成 Developer ID 签名、公证、staple、
-  Gatekeeper 和 DMG 启动验证；Windows x64 仍以该 run 的最终结论为准。
+- 最终 GitHub 双端流水线：`31955766880`，绑定提交 `20276317dc61487303a39ceb4b284032854293d7`，
+  总结论 `success`。macOS arm64 已完成 Developer ID 签名、公证、staple、Gatekeeper 和 DMG
+  启动验证；Windows x64 已完成 NSIS 构建、解包启动、真实安装/启动/卸载验证；两端产物均已上传。
