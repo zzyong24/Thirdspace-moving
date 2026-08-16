@@ -26,10 +26,26 @@ test("signed projection resolves only the configured OmniHi video route", () => 
 
 test("broker authenticates loopback calls and forwards only allowlisted video routes", async (t) => {
   const calls = [];
+  const quoteCalls = [];
   const broker = createManagedMediaBroker({
     upstreamBaseUrl: "https://api.omnihi.ai/media/v1",
     upstreamToken: "upstream-secret",
     authToken: "local-secret",
+    quotePaidTasks: async (body) => {
+      quoteCalls.push(body);
+      return {
+        contractVersion: "growth-paid-task-quote-v1",
+        quoteRef: "PTQ-1234567890ABCDEF",
+        pricingVersion: "2026-08-16.1",
+        currency: "CNY",
+        items: [],
+        totals: { estimatedAmount: "1.86000000", requiredUnits: 93000 },
+        wallet: { availableUnits: 250000, covers: true },
+        allowed: true,
+        reason: "READY",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      };
+    },
     fetchImpl: async (url, init) => {
       calls.push({ url, method: init.method, authorization: init.headers.Authorization, body: init.body || "" });
       if (url.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "seedance/seedance-2.0-fast", tags: "video" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -53,6 +69,15 @@ test("broker authenticates loopback calls and forwards only allowlisted video ro
   assert.equal((await submit.json()).credential, "[redacted]");
   const job = await fetch(`${access.baseUrl}/jobs/job_123`, { headers });
   assert.equal(job.status, 200);
+  const quoteBody = { contractVersion: "growth-paid-task-quote-request-v1", items: [] };
+  const quote = await fetch(`${access.baseUrl}/paid-task-quotes`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify(quoteBody),
+  });
+  assert.equal(quote.status, 200);
+  assert.equal((await quote.json()).quoteRef, "PTQ-1234567890ABCDEF");
+  assert.deepEqual(quoteCalls, [quoteBody]);
   assert.equal(calls.length, 3);
   assert.deepEqual(calls.map((item) => item.url), [
     "https://api.omnihi.ai/media/v1/models",

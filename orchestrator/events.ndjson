@@ -49,3 +49,4 @@
 {"ts":"2026-08-16T11:59:46.089Z","actor":"taskctl","action":"complete","task":"X-27-TOKEN-FIX-DUAL-PACKAGE","evidence":"GitHub verify 31945530894 + desktop-package 31945533496；同 SHA 1b2ba23 双端 jobs 与 artifacts 全绿","sha_before":"d265cbbd5371","sha_after":"1ab0066b332e"}
 {"ts":"2026-08-16T12:15:17.546Z","actor":"taskctl","action":"start","task":"X-28-PARALLEL-TOOL-ROUNDTRIP","sha_before":"f8d700563692","sha_after":"24deed4f1a73"}
 {"ts":"2026-08-16T12:25:30.440Z","actor":"taskctl","action":"complete","task":"X-28-PARALLEL-TOOL-ROUNDTRIP","evidence":"docs/build/2026-08-16-X-28-parallel-tool-roundtrip.md；commit 6380b10；verify 31946720987 + desktop-package 31946719949 同 SHA 双端签名/公证/安装启动/artifacts 全绿","sha_before":"9dc7c055cbf8","sha_after":"425f5d3061ab"}
+{"ts":"2026-08-16T15:00:27.902Z","actor":"taskctl","action":"start","task":"X-29-GROWTH-PAID-TASK-QUOTE","sha_before":"7e99be34a201","sha_after":"5f3dc070bda4"}

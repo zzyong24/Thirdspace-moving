@@ -122,6 +122,9 @@ function matchRoute(method, requestUrl) {
   if (method === "POST" && url.pathname === "/media/v1/videos/generations") {
     return { method, suffix: "/videos/generations", body: true };
   }
+  if (method === "POST" && url.pathname === "/media/v1/paid-task-quotes") {
+    return { method, local: "paid-task-quote", body: true };
+  }
   const job = /^\/media\/v1\/jobs\/([^/]+)$/.exec(url.pathname);
   if (method === "GET" && job) {
     let taskId = "";
@@ -137,6 +140,7 @@ function createManagedMediaBroker(options = {}) {
   const upstreamToken = String(options.upstreamToken || "");
   const authToken = String(options.authToken || crypto.randomBytes(32).toString("base64url"));
   const fetchImpl = options.fetchImpl || global.fetch;
+  const quotePaidTasks = options.quotePaidTasks;
   if (!upstreamBaseUrl || !upstreamToken || typeof fetchImpl !== "function") {
     throw new Error("视频服务自动配置不完整");
   }
@@ -172,6 +176,35 @@ function createManagedMediaBroker(options = {}) {
     send(response, upstream.status || 502, await readResponseJson(upstream));
   }
 
+  async function quote(request, response) {
+    if (typeof quotePaidTasks !== "function") {
+      fail("PAID_TASK_QUOTE_UNAVAILABLE", "付费预检暂时不可用", 503);
+    }
+    const body = await readRequestJson(request);
+    try {
+      const result = await quotePaidTasks(body);
+      send(response, 200, safeJson(result));
+    } catch (error) {
+      const allowed = new Set([
+        "AI_CREDIT_INSUFFICIENT",
+        "AI_CREDIT_ACCOUNT_LINK_REQUIRED",
+        "PAID_TASK_MODEL_NOT_ALLOWED",
+        "PAID_TASK_PRICE_UNAVAILABLE",
+        "PAID_TASK_QUOTE_INPUT_INVALID",
+        "PAID_TASK_QUOTE_UNAVAILABLE",
+        "LICENSE_REQUIRED",
+        "CONFIG_INVALID",
+      ]);
+      const code = allowed.has(error?.code) ? error.code : "PAID_TASK_QUOTE_UNAVAILABLE";
+      const status = code === "LICENSE_REQUIRED" ? 401
+        : code === "AI_CREDIT_ACCOUNT_LINK_REQUIRED" ? 404
+          : code === "PAID_TASK_QUOTE_INPUT_INVALID" ? 422
+            : ["PAID_TASK_MODEL_NOT_ALLOWED", "PAID_TASK_PRICE_UNAVAILABLE"].includes(code) ? 409
+              : 503;
+      fail(code, String(error?.message || "付费预检暂时不可用"), status);
+    }
+  }
+
   async function start() {
     if (server) return { origin, baseUrl: `${origin}/media/v1`, authToken, apiFormat: "omnihi_media" };
     server = http.createServer(async (request, response) => {
@@ -181,7 +214,8 @@ function createManagedMediaBroker(options = {}) {
         }
         const route = matchRoute(request.method, request.url);
         if (!route) fail("MEDIA_ROUTE_NOT_FOUND", "not found", 404);
-        await forward(request, response, route);
+        if (route.local === "paid-task-quote") await quote(request, response);
+        else await forward(request, response, route);
       } catch (error) {
         const known = error instanceof ManagedMediaBrokerError;
         send(response, known ? error.status : 503, {

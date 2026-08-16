@@ -430,6 +430,17 @@ class CodexClient {
       this.managedMediaBroker = createManagedMediaBroker({
         upstreamBaseUrl: mediaRoute.baseURL,
         upstreamToken: runtimeAccess.apiKey,
+        quotePaidTasks: async (body) => {
+          const ticket = await licenseService.requestConfigTicket();
+          const digest = crypto.createHash("sha256")
+            .update(JSON.stringify(body || {}))
+            .digest("hex");
+          return growthClient.createPaidTaskQuote({
+            ticket: ticket.configAccessTicket,
+            idempotencyKey: `moving-paid-quote:${digest}`,
+            body,
+          });
+        },
       });
       managedMediaAccess = await this.managedMediaBroker.start();
     }
