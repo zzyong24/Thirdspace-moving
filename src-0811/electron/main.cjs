@@ -41,6 +41,7 @@ const { createQwenAsrBroker, resolveQwenAsrRoute } = require("./qwen-asr-broker.
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
 const { intersectSignedModelCatalog, resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
 const { createResponsesChatBridge } = require("./responses-chat-bridge.cjs");
+const { createManagedMediaBroker, resolveManagedMediaRoute } = require("./managed-media-broker.cjs");
 const { createTextReferenceId, presentCodexEvent } = require("./codex-error-presentation.cjs");
 const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
@@ -213,6 +214,7 @@ class CodexClient {
     this.emittedImages = new Set();
     this.imgTimer = null;
     this.responsesChatBridge = null;
+    this.managedMediaBroker = null;
     this.startedConfigRev = 0; // 启动这个引擎时用的 config.configRev(codex:start 复用判定 = 与磁盘现值比对)
     this.turnReferenceId = "";
   }
@@ -380,7 +382,7 @@ class CodexClient {
   }
   async start(cfg) {
     this.lastUsedAt = Date.now();
-    if (this.child || this.responsesChatBridge) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
+    if (this.child || this.responsesChatBridge || this.managedMediaBroker) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
     if (this.imgTimer) { clearInterval(this.imgTimer); this.imgTimer = null; }
     this.emittedImages = new Set();
     this.startedConfigRev = Number(cfg && cfg.configRev) || 0; // 记住本次启动用的配置版本(复用判定 + 回给前端存进 conv.threadConfigRev)
@@ -416,6 +418,15 @@ class CodexClient {
     this.workDir = this.projectId ? rootForProject(this.projectId) : getActiveWorkDir();
     fs.mkdirSync(this.workDir, { recursive: true });
     const runtimeModels = runtimeModelSelection(cfg, DEFAULT_CONFIG);
+    let managedMediaAccess = null;
+    const mediaRoute = resolveManagedMediaRoute(managedRuntimeProjection, runtimeModels.videoModel);
+    if (runtimeAccess.managed && mediaRoute) {
+      this.managedMediaBroker = createManagedMediaBroker({
+        upstreamBaseUrl: mediaRoute.baseURL,
+        upstreamToken: runtimeAccess.apiKey,
+      });
+      managedMediaAccess = await this.managedMediaBroker.start();
+    }
     try {
       atomicWriteFile(runtimeModelSnapshotPath(this.workDir), JSON.stringify({
         ...runtimeModels,
@@ -457,6 +468,11 @@ class CodexClient {
       RELAY_API_KEY: apiKey,
       FANZI_BASE_URL: cfg.baseUrl,
       FANZI_KEY: apiKey,
+      // 视频引擎使用独立的本机媒体代理。受管上游 token 只留在 Electron 主进程；
+      // Codex 子进程只拿随机 loopback bearer，不能读取或转发供应商长期凭据。
+      SHOTFUN_VIDEO_BASE_URL: managedMediaAccess?.baseUrl || "",
+      SHOTFUN_VIDEO_KEY: managedMediaAccess?.authToken || "",
+      SHOTFUN_VIDEO_API_FORMAT: managedMediaAccess?.apiFormat || "",
       SHOTFUN_CHAT_MODEL: runtimeModels.chatModel,
       SHOTFUN_IMAGE_MODEL: runtimeModels.imageModel,
       SHOTFUN_VIDEO_MODEL: runtimeModels.videoModel,
@@ -594,6 +610,9 @@ class CodexClient {
     const bridge = this.responsesChatBridge;
     this.responsesChatBridge = null;
     if (bridge) { try { bridge.close(); } catch {} }
+    const mediaBroker = this.managedMediaBroker;
+    this.managedMediaBroker = null;
+    if (mediaBroker) { try { void mediaBroker.stop(); } catch {} }
     const c = this.child;
     this.child = null;
     if (!c || c.pid == null) return;

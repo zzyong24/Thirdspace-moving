@@ -106,9 +106,10 @@ const requestHash = createHash("sha1").update(JSON.stringify({
   image: imageArg, images: imagesArg, video: videoRefArg, videos: videosArg, audio: audioRefArg, audios: audiosArg,
 })).digest("hex").slice(0, 16);
 
-const base = (process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
-const key = process.env.FANZI_KEY || "";
-const omniHiMedia = isOmniHiMediaBase(base);
+const base = (process.env.SHOTFUN_VIDEO_BASE_URL || process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
+const key = process.env.SHOTFUN_VIDEO_KEY || process.env.FANZI_KEY || "";
+const videoApiFormat = process.env.SHOTFUN_VIDEO_API_FORMAT || "";
+const omniHiMedia = isOmniHiMediaBase(base, videoApiFormat);
 let submitRequestStarted = false;
 
 class VideoPreflightError extends Error {
@@ -358,7 +359,7 @@ async function submitTask() {
   }
   // 先用免费实时清单把中转站新增模型注册进动态能力表，再校验时长/参考素材。
   // 全程发生在上传素材和付费 POST 之前。
-  const live = await assertVideoModelAccessible({ base, key, model, timeoutMs: 10_000 });
+  const live = await assertVideoModelAccessible({ base, key, model, timeoutMs: 10_000, apiFormat: videoApiFormat });
   applyRelayPricing([...(live.pricing || []), ...(live.item ? [live.item] : [])]);
   const validation = validateVideoRequest(model, {
     seconds: secondsArg,

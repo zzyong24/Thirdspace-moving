@@ -10,6 +10,7 @@ import {
 test("OmniHi Seedance adapter uses the current jobs contract", () => {
   const base = "https://api.omnihi.ai/media/v1";
   assert.equal(isOmniHiMediaBase(base), true);
+  assert.equal(isOmniHiMediaBase("http://127.0.0.1:3210/media/v1", "omnihi_media"), true);
   assert.equal(omniHiVideoSubmitUrl(base), `${base}/videos/generations`);
   assert.equal(omniHiVideoJobUrl(base, "job 1"), `${base}/jobs/job%201`);
   assert.deepEqual(buildOmniHiVideoRequest({
