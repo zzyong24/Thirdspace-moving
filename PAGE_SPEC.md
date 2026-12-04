@@ -14,9 +14,11 @@
 - Purpose：让用户安全领取/迁移媒措Moving授权并进入本地项目；不要求用户配置模型密钥。
 - Data：`API-001..005/028` 的授权、期限、撤权、签名配置与组合状态。
 - Loading：显示“正在核对软件授权”；不闪现输入框。
-- Empty：无授权时提供“领取授权”与“我有旧激活码”。
+- Empty：无授权时只提供正式激活码输入与设备码；购买转化在独立官网完成，客户端不提供购买外链。
+- Migration：只有旧版本授权密文时，不访问系统钥匙串，显示“软件授权需要重新确认，请重新输入激活码”；成功后迁移到设备绑定本地密文。
 - Error：说明是否绑定/过期/撤权/暂时离线，保留安全参考编号和重试；不暴露完整码。
 - Ready：显示永久/年度与到期信息，进入首页。
+- Copy：客户界面只说软件授权、会员和有效期，不出现授权服务、商业平台、模型供应商或凭据系统名称。
 - Back/refresh：激活失败保留非秘密输入；成功后清空输入；返回不重复消费领取凭据。
 - Repeat：同领取请求回同结果；连续点击禁用并显示进度。
 
@@ -26,12 +28,12 @@
 | 使用旧激活码 | existing | `API-002` | legacy code + device → signed status | — | `AC-001` |
 | 刷新授权 | existing | `API-003/028` | current binding → combined projection | — | `AC-007` |
 | 进入客户端 | existing | `API-004/005/028` | short ticket → signed bundle | — | `AC-007` |
-| 购买软件 | existing | `API-015` | open Growth moving store intent | — | `AC-008` |
 
 | AC | Given | When | Immediate feedback | Settled postcondition | Next action | Back/refresh | TEST |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `AC-007` | 未领取或旧码 | 领取/激活 | 按钮进入核对中 | Activity有效且Growth bundle匹配，或明确零写入失败 | 进入首页/修正输入/重试 | 重放不重复建权益 | `TEST-001` |
-| `AC-008` | 无购买码 | 打开购买入口 | 打开受信 Growth 页面 | 客户端本地状态不被“已打开页面”误改 | 购买后领取授权 | 返回后显式刷新 | `TEST-001` |
+`API-015/016` 属于独立购买官网，不绑定到 Electron 页面或 IPC。客户端不得显示“购买软件”按钮，
+也不得从 Growth bundle、fallback URL 或 renderer 脚本打开购买站。
 
 ## `PAGE-002` 首页与真实对话工作台
 
@@ -39,6 +41,8 @@
 - Data：`API-029..031/051/052`，生成前权益来自 `API-028`。
 - Loading/empty：项目加载时保留框架；无项目时引导新建；无会话时可直接选五类入口。
 - Error：项目损坏只读保护；模型不可用保留用户输入和项目上下文。
+- Model control：聊天框与设置页只能展示 Growth 当前渠道签名配置允许、且供应商实时确认可用的模型；保持渠道配置顺序和默认项。设置页展示每类全部允许模型与默认标识，不展示连接、供应商、凭据或账号完整模型目录。
+- Response safety：模型内部思考内容不显示、不落入会话；失败提示说明本次未生成及下一步，并提供每次事件唯一的可复制参考编号。
 - Ready：左栏项目与会话、中部对话/五类入口、右侧工作区。
 - Back/refresh：切项目前保存当前会话；刷新按 rollout 恢复，不新建 thread。
 - Repeat：同 clientMessageId 同文本回同 turn，异文本冲突；运行中再次发送给出明确选择。
@@ -96,13 +100,13 @@ detail == null || detail.id == selectedId
 
 ## `PAGE-004` 账户、会员、积分、渠道与设置
 
-- Purpose：在现有设置/左栏位置组合展示 Growth/Activity 权威状态，并把充值、续费、渠道操作导向现有平台。
+- Purpose：在现有设置/左栏位置组合展示软件授权、会员和AI额度，并把充值、续费、渠道操作导向对应入口；不向客户解释内部系统分工。
 - Data：`API-005..014/021/022/028/040/048/049`。
 - Loading：账户、授权、钱包独立加载，未完成项不显示0冒充真实值。
 - Empty：钱包未认领给认领码流程；非代理不显示渠道中心。
 - Error：刷新失败保留上次安全快照并标 stale；说明本次没有产生新扣费。
 - Ready：会员期限、钱包五项数值、模型能力、运行环境与版本。
-- Back/refresh：从 Growth 页面回来主动刷新；保持设置当前 tab。
+- Back/refresh：从额度中心回来主动刷新；保持设置当前 tab。
 - Repeat：刷新只读；链接/续费/支付按幂等键，不因重复点击重复订单。
 
 | Element / action | Binding | Operation | Input/output | Owner | AC |
@@ -167,3 +171,4 @@ detail == null || detail.id == selectedId
 - AC ownership：沿用 `PRODUCT_SPEC.md` 的 `AC-001..012`；`TEST-001..004` 负责桌面端组合旅程。
 - 观测：授权/钱包/对话/生成/导出失败仅记录安全摘要和 referenceId；不记录密钥、完整卡密或用户原文。
 - Accepted risk：无。`API-035/036` 与更新/诊断在其 owner 完成前必须诚实标“规划中”，不能伪接线。
+- Customer-copy guard：可见文本不得含 `Activity`、`Growth`、`OmniHi`、`API Key`、`provider`、`token`、“受管凭据”“签名下发”或“期限以 Activity 为准”；这些名称只允许存在于内部合同、代码标识和脱敏日志。

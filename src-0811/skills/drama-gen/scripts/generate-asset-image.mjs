@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 小梵运行适配副本：保留作者的短剧资产图模型门禁、16:9 参考图契约和本地落盘要求，
-// 只把旧 shotfun-core 图片 CLI 替换为小梵 engine/gen-image(.edit).mjs。
+// 媒措Moving运行适配副本：保留作者的短剧资产图模型门禁、16:9 参考图契约和本地落盘要求，
+// 只把旧 shotfun-core 图片 CLI 替换为媒措Moving engine/gen-image(.edit).mjs。
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -165,7 +165,7 @@ export function parseArgs(argv = []) {
       }
     }
     if (!matched && arg.startsWith("--")) {
-      // 作者旧 CLI 的画幅字段由本适配器固定，不转交给小梵引擎覆盖提示词效果。
+      // 作者旧 CLI 的画幅字段由本适配器固定，不转交给媒措Moving引擎覆盖提示词效果。
       if (["--aspect-ratio", "--resolution", "--width", "--height", "--input"].includes(arg)) index += 1;
     }
   }

@@ -1,6 +1,40 @@
 # Decision Log
 
 ```text
+ID: DEC-027
+Date: 2026-08-15
+Stage: 4-build（授权存储与客户语言）
+Type: user-confirmation
+Decision: 媒措Moving 不再在启动、激活、刷新或创作链路访问 macOS Keychain / Windows Credential Manager。完整激活码改用绑定产品与设备的应用内 AES-256-GCM 密文保存；平台下发的模型运行凭据只保留在 Electron 主进程内存，进程退出即清除。旧 safeStorage 数据不自动读取或删除，升级后通过一次重新激活迁移。客户界面只使用软件授权、会员、有效期、AI额度、额度中心和自动配置等产品语言，不显示 Activity、Growth、OmniHi、API Key、provider、token、签名配置等内部系统或实现术语。
+Rationale: 当前每次启动都会解密激活码并读取受管凭据，导致 macOS 弹出钥匙串授权；用户明确认为该交互没有必要，并指出“期限以 Activity 为准”等跨系统术语对客户无意义。CreatorOS 已验证用户侧授权可采用应用内加密且不自动读取旧 Keychain；Moving 的短期模型凭据可在每次进程按有效授权重新取得，无需持久化。
+Pattern-Ref: none（用户直接确认安全体验与产品语言边界；实现采用既有 Node crypto 和现有短票取凭据链路）
+Asset-Ref: Thirdspace-creator DEC-SEC-043 与 license.rs 仅作已验证模式参考，不复制品牌或数据
+Source: 用户2026-08-15：“每次一打开APP，它就要……钥匙串……没必要”“期限以 Activity 为准……用户端只知道一个……尽量少用内部系统术语”
+Affected Artifacts: docs/specs/2026-08-15-X-17-keychainless-customer-language.md, UI_RULES.md, PAGE_SPEC.md, src-0811/electron, src-0811/dist, tests, BACKLOG.md
+Invalidates: X-10 中 license/managed credential 必须使用 Electron safeStorage 的实现选择；任何客户界面暴露内部服务名称或“密钥”术语的文案
+Owner: user
+Revisit Trigger: 服务端提供不需要本地激活码的设备绑定票据，或用户重新选择系统钥匙串作为可见安全交互
+Status: active
+```
+
+```text
+ID: DEC-026
+Date: 2026-08-14
+Stage: 4-build（v1.0发布工程与双端交付）
+Type: user-confirmation
+Decision: 先考古 CreatorOS 的文字模型协议、品牌图标、机密加密、代码保护、自有更新权威和双端发布链并沉淀 ThirdSpace 知识库，再按 Electron 等价边界复刻到媒措Moving。首个发行 SemVer 统一为 1.0.0（用户文案可显示 v1.0）；更新不再访问原作者 fanziai/xiaofan 上游，固定为媒措Moving自有签名清单；最终实现目标是 GitHub 同一 commit 上 macOS Apple Silicon 与 Windows x64 双端工作流均产出经过安装后真启动验证的安装包。系统安全存储负责机密加密，混淆/ASAR只表述为提高静态读取与篡改成本；没有真实Developer ID/公证/Authenticode回执时不得宣称正式签名可分发。
+Rationale: 当前 400 来自受管 openai_chat 被客户端强制送 Responses；Dock显示通用Electron图标源于未打包；更新仍由原作者域名控制；runtime仅为本机绝对路径符号链接。CreatorOS 已证明协议按apiFormat分流、keychain/AES、分级代码变换、固定更新权威与安装态Gate是可复用模式，但其Tauri实现不能机械复制到Electron。
+Pattern-Ref: PAT-004（跨项目签名配置仍以合同为权威）
+Asset-Ref: ThirdSpace/03-知识/开发/20260814_CreatorOS桌面发布工程与Moving复刻基线.md；src-0811/build-assets/icon.png；src-0811/build-assets/icon.ico
+Source: 用户2026-08-14：“需要修好……先调研CreatorOS……形成知识库文档之后复刻……检查更新不要用上游……版本统一v1.0……GitHub跑通mac、windows双端打包工作流”
+Affected Artifacts: PRODUCT_SPEC.md, PROJECT_CONTEXT.md, orchestrator/CHANGE_IMPACT.md, orchestrator/ARTIFACT_MANIFEST.yaml, BACKLOG.md, src-0811, .github/workflows
+Invalidates: 继续把受管文字模型强制走Responses；使用api.fanziai.com更新权威；只在开发机启动便宣称macOS交付；把ASAR/混淆宣传为不可破解加密；单端或未安装验证的artifact冒充双端完成
+Owner: user
+Revisit Trigger: 用户提供新的正式品牌资产/更新域名，或选择改变桌面框架、版本身份、签名分发策略
+Status: active
+```
+
+```text
 ID: DEC-025
 Date: 2026-08-13
 Stage: 4-build（Task Zero技术栈确认）

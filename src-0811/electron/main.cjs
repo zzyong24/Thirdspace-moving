@@ -1,14 +1,22 @@
 // Electron 主进程:开窗 + 内嵌 codex app-server 客户端(从实测通过的 appserver-test.mjs 移植)。
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification, safeStorage } = require("electron");
-Menu.setApplicationMenu(null); // 去掉 Electron 默认英文菜单栏(顺带消灭 Ctrl+R 误刷正在生成的回合 / DevTools 快捷键)
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, protocol, Tray, nativeImage, Notification } = require("electron");
+const { installApplicationMenu } = require("./app-menu.cjs");
+// macOS 的复制/粘贴快捷键由原生 Edit roles 提供。保留最小菜单，但不要重新加入
+// reload/forceReload/toggleDevTools，避免误刷正在生成的回合或打开调试面板。
+installApplicationMenu({ Menu, appName: "媒措Moving" });
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
+const PACKAGE_SMOKE_MODE = process.argv.includes("--package-smoke");
 
 // Electron derives userData from package metadata by default. Pin it explicitly so
 // upgrades keep accounts, projects and settings even if installer branding changes.
-const STABLE_USER_DATA_DIR = path.join(app.getPath("appData"), "shotfun-rebuild");
+// Package smoke uses an isolated profile so an already-running customer app cannot
+// consume the single-instance lock and hide the machine-readable smoke receipt.
+const STABLE_USER_DATA_DIR = PACKAGE_SMOKE_MODE
+  ? path.join(app.getPath("temp"), `meicuo-moving-package-smoke-${process.pid}`)
+  : path.join(app.getPath("appData"), "shotfun-rebuild");
 if (path.resolve(app.getPath("userData")) !== path.resolve(STABLE_USER_DATA_DIR)) {
   app.setPath("userData", STABLE_USER_DATA_DIR);
 }
@@ -31,8 +39,10 @@ const { prepareLicenseStorage } = require("./license-paths.cjs");
 const { createEntitlementBootstrap, createGrowthClient } = require("./entitlement-bootstrap.cjs");
 const { createQwenAsrBroker, resolveQwenAsrRoute } = require("./qwen-asr-broker.cjs");
 const { createManagedCredentialStore } = require("./managed-credential-store.cjs");
-const { resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
-const { presentCodexEvent } = require("./codex-error-presentation.cjs");
+const { intersectSignedModelCatalog, resolveManagedRuntimeAccess: resolveRuntimeAccess } = require("./managed-runtime-access.cjs");
+const { createResponsesChatBridge } = require("./responses-chat-bridge.cjs");
+const { createManagedMediaBroker, resolveManagedMediaRoute } = require("./managed-media-broker.cjs");
+const { createTextReferenceId, presentCodexEvent } = require("./codex-error-presentation.cjs");
 const { loadProductIdentity } = require("./product-identity.cjs");
 const { importClipboardFileIntoWorkspace, importPathIntoWorkspace } = require("./attachment-import.cjs");
 const { buildCodexSpawnSpec } = require("./codex-spawn.cjs");
@@ -70,6 +80,25 @@ let managedCredentialStore = null;
 let managedRuntimeProjection = null;
 let preferDirectCodexLaunch = false;
 let activeDirectOperations = 0;
+// Codex 0.144.5 只会为其内置直连模型族注册传统 function/custom 工具。
+// 该值只描述本机工具协议；真正发往上游的 model 始终由 Growth 签名配置决定。
+const DIRECT_TOOL_CAPABILITY_MODEL = "gpt-5.5";
+function recordTextServiceDiagnostic(rawEvent, presentedError) {
+  try {
+    const raw = JSON.stringify(rawEvent || {});
+    const statusMatch = raw.match(/(?:upstream_status|status)[^0-9]{0,8}(\d{3})/i)
+      || raw.match(/unexpected status\s+(\d{3})/i);
+    const dir = path.join(app.getPath("userData"), "reports");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, "text-service-events.jsonl"), `${JSON.stringify({
+      at: new Date().toISOString(),
+      referenceId: String(presentedError.referenceId || ""),
+      category: String(presentedError.code || "TEXT_SERVICE_ERROR"),
+      method: String(rawEvent?.method || "").slice(0, 120),
+      upstreamStatus: statusMatch ? Number(statusMatch[1]) : null,
+    })}\n`, "utf8");
+  } catch {}
+}
 // 对话框锚定到发起它的窗口(多窗口时不再全锚到第一个窗口)
 function winOf(e) {
   try { const w = e && e.sender && BrowserWindow.fromWebContents(e.sender); if (w) return w; } catch {}
@@ -187,7 +216,10 @@ class CodexClient {
     this.lastUsedAt = Date.now(); // 空闲会话 LRU:达到进程上限时优先回收最久未使用者
     this.emittedImages = new Set();
     this.imgTimer = null;
+    this.responsesChatBridge = null;
+    this.managedMediaBroker = null;
     this.startedConfigRev = 0; // 启动这个引擎时用的 config.configRev(codex:start 复用判定 = 与磁盘现值比对)
+    this.turnReferenceId = "";
   }
   _status(active) {
     const now = Date.now();
@@ -306,7 +338,9 @@ class CodexClient {
   _onLine(line) {
     let v;
     try { v = JSON.parse(line); } catch { console.log("[main] 非JSON行:", line.slice(0, 120)); return; }
-    v = presentCodexEvent(v);
+    const rawEvent = v;
+    v = presentCodexEvent(v, { referenceId: this.turnReferenceId || createTextReferenceId() });
+    if (v !== rawEvent && v?.params?.error?.referenceId) recordTextServiceDiagnostic(rawEvent, v.params.error);
     if (v.method && v.id !== undefined) {
       // 服务端请求(审批/需要用户输入):转发给渲染进程渲染审批卡,等 codex:respond 回执
       console.log(`[main]   ← server-request ${v.method} id=${v.id}`);
@@ -351,7 +385,7 @@ class CodexClient {
   }
   async start(cfg) {
     this.lastUsedAt = Date.now();
-    if (this.child) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
+    if (this.child || this.responsesChatBridge || this.managedMediaBroker) this._killTree(); // win32 下 codex 是孙进程,必须树杀防孤儿
     if (this.imgTimer) { clearInterval(this.imgTimer); this.imgTimer = null; }
     this.emittedImages = new Set();
     this.startedConfigRev = Number(cfg && cfg.configRev) || 0; // 记住本次启动用的配置版本(复用判定 + 回给前端存进 conv.threadConfigRev)
@@ -363,11 +397,26 @@ class CodexClient {
     }
     // 正式路径优先使用 Growth 受管凭证；旧中转站登录仅作存量兼容。
     const runtimeAccess = resolveManagedRuntimeAccess(cfg);
-    const apiKey = runtimeAccess.apiKey;
-    cfg = { ...cfg, baseUrl: runtimeAccess.baseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
-    if (!apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
+    let apiKey = runtimeAccess.apiKey;
+    let providerBaseUrl = runtimeAccess.baseUrl;
+    cfg = { ...cfg, baseUrl: providerBaseUrl, model: runtimeAccess.model || cfg.model, wireApi: runtimeAccess.wireApi || cfg.wireApi };
+    if (!apiKey) throw new Error("当前创作能力尚未准备好，请联网刷新授权后重试");
     if (runtimeAccess.modelError) throw new Error(runtimeAccess.modelError);
     if (!cfg.model || !String(cfg.model).trim()) throw new Error("未配置文本模型:请到 设置 → 模型配置 → 默认模型 填写(例如 yunwu/gpt-5.5)再开始对话");
+    let codexModel = cfg.model;
+    // 当前 Codex 仅支持 Responses wire；Growth 若签发 openai_chat，则在主进程内启用随机鉴权的
+    // 127.0.0.1 协议桥。受管长期 token 只由桥持有，绝不交给 Codex 子进程或 renderer。
+    if (runtimeAccess.requiresResponsesChatBridge) {
+      this.responsesChatBridge = await createResponsesChatBridge({
+        upstreamBaseUrl: runtimeAccess.baseUrl,
+        upstreamToken: runtimeAccess.apiKey,
+        targetModel: cfg.model,
+      });
+      providerBaseUrl = this.responsesChatBridge.baseUrl;
+      apiKey = this.responsesChatBridge.authToken;
+      codexModel = DIRECT_TOOL_CAPABILITY_MODEL;
+      cfg = { ...cfg, baseUrl: providerBaseUrl, wireApi: "responses" };
+    }
     // 生成引擎路径 + 工作目录(codex 在这里跑命令、落产物)
     const engineDir = resolveEngineDir();
     // ★并行会话:工作目录=会话所属项目(创建时钉死),绝不读全局活跃——否则 A 项目会话后台跑着,
@@ -375,6 +424,26 @@ class CodexClient {
     this.workDir = this.projectId ? rootForProject(this.projectId) : getActiveWorkDir();
     fs.mkdirSync(this.workDir, { recursive: true });
     const runtimeModels = runtimeModelSelection(cfg, DEFAULT_CONFIG);
+    let managedMediaAccess = null;
+    const mediaRoute = resolveManagedMediaRoute(managedRuntimeProjection, runtimeModels.videoModel);
+    if (runtimeAccess.managed && mediaRoute) {
+      this.managedMediaBroker = createManagedMediaBroker({
+        upstreamBaseUrl: mediaRoute.baseURL,
+        upstreamToken: runtimeAccess.apiKey,
+        quotePaidTasks: async (body) => {
+          const ticket = await licenseService.requestConfigTicket();
+          const digest = crypto.createHash("sha256")
+            .update(JSON.stringify(body || {}))
+            .digest("hex");
+          return growthClient.createPaidTaskQuote({
+            ticket: ticket.configAccessTicket,
+            idempotencyKey: `moving-paid-quote:${digest}`,
+            body,
+          });
+        },
+      });
+      managedMediaAccess = await this.managedMediaBroker.start();
+    }
     try {
       atomicWriteFile(runtimeModelSnapshotPath(this.workDir), JSON.stringify({
         ...runtimeModels,
@@ -397,7 +466,11 @@ class CodexClient {
       "-c", 'model_providers.relay.env_key="RELAY_API_KEY"',
       "-c", `model_providers.relay.wire_api="${tq(cfg.wireApi || "responses")}"`,
       "-c", `model_provider="${RELAY_PROVIDER_ID}"`,
-      "-c", `model="${tq(cfg.model)}"`,
+      "-c", `model="${tq(codexModel)}"`,
+      // Chat 上游不承载 Codex 自带的 tool_search/web_search；显式关闭，避免桥静默丢工具。
+      "-c", "features.tool_search=false",
+      "-c", "features.web_search=false",
+      "-c", 'web_search="disabled"',
       "-c", `model_reasoning_effort="${normalizeReasoningEffort(cfg.reasoningEffort)}"`,
       "-c", `model_verbosity="${normalizeModelVerbosity(cfg.modelVerbosity)}"`,
       "-c", `approval_policy="${approvalPolicy}"`,
@@ -409,13 +482,18 @@ class CodexClient {
     const codexExe = resolveCodexExe(cfg);
     if (!codexExe) throw new Error("找不到 codex 可执行文件:请在设置里指定,或把 codex 放进 resources/runtime/codex/");
     console.log(`[main] spawn codex: exe=${codexExe}`);
-    console.log(`[main]   home=${codexHome} keyLen=${apiKey.length} model=${cfg.model} work=${this.workDir}`);
+    console.log(`[main]   home=${codexHome} keyLen=${apiKey.length} targetModel=${cfg.model} capabilityProfile=${codexModel} work=${this.workDir}`);
     const spawnEnv = {
       ...process.env,
       CODEX_HOME: codexHome,
       RELAY_API_KEY: apiKey,
       FANZI_BASE_URL: cfg.baseUrl,
       FANZI_KEY: apiKey,
+      // 视频引擎使用独立的本机媒体代理。受管上游 token 只留在 Electron 主进程；
+      // Codex 子进程只拿随机 loopback bearer，不能读取或转发供应商长期凭据。
+      SHOTFUN_VIDEO_BASE_URL: managedMediaAccess?.baseUrl || "",
+      SHOTFUN_VIDEO_KEY: managedMediaAccess?.authToken || "",
+      SHOTFUN_VIDEO_API_FORMAT: managedMediaAccess?.apiFormat || "",
       SHOTFUN_CHAT_MODEL: runtimeModels.chatModel,
       SHOTFUN_IMAGE_MODEL: runtimeModels.imageModel,
       SHOTFUN_VIDEO_MODEL: runtimeModels.videoModel,
@@ -505,7 +583,7 @@ class CodexClient {
       try {
         const resumeParams = buildThreadResumeParams({
           threadId: cfg.resumeThreadId,
-          model: cfg.model,
+          model: codexModel,
           approvalPolicy,
           cwd: this.workDir,
           developerInstructions: devInstructions,
@@ -517,7 +595,7 @@ class CodexClient {
       } catch (e) { console.log(`[main] thread/resume 不可用(${(e && e.message) || e}),新开线程`); }
     }
     if (!this.threadId) {
-      const threadParams = buildThreadParams({ model: cfg.model, approvalPolicy, cwd: this.workDir, developerInstructions: devInstructions });
+      const threadParams = buildThreadParams({ model: codexModel, approvalPolicy, cwd: this.workDir, developerInstructions: devInstructions });
       const ts = await this.request("thread/start", threadParams);
       this.threadId = ts?.thread?.id;
       if (!this.threadId) throw new Error("thread/start 未返回 thread.id");
@@ -529,6 +607,7 @@ class CodexClient {
   async send(text) {
     if (!this.threadId) throw new Error("codex 尚未启动");
     this.lastUsedAt = Date.now();
+    this.turnReferenceId = createTextReferenceId();
     this._status(true); // 回合起飞
     try {
       return await this.request("turn/start", {
@@ -549,6 +628,12 @@ class CodexClient {
   }
   // 杀整棵进程树:win32 下 codex 是 cmd(chcp 包壳)的孙进程,child.kill() 只杀 cmd 会留孤儿 codex(P0-06)。
   _killTree() {
+    const bridge = this.responsesChatBridge;
+    this.responsesChatBridge = null;
+    if (bridge) { try { bridge.close(); } catch {} }
+    const mediaBroker = this.managedMediaBroker;
+    this.managedMediaBroker = null;
+    if (mediaBroker) { try { void mediaBroker.stop(); } catch {} }
     const c = this.child;
     this.child = null;
     if (!c || c.pid == null) return;
@@ -591,10 +676,14 @@ let authState = null; // { base, userId, username, displayName, cookies:{name:va
 
 function loadAuth() {
   try { authState = JSON.parse(fs.readFileSync(AUTH_PATH, "utf8")); } catch { authState = null; }
+  if (authState && typeof authState === "object") delete authState.genToken;
 }
 function saveAuth() {
   try {
-    if (authState) atomicWriteFile(AUTH_PATH, JSON.stringify(authState, null, 2));
+    if (authState) {
+      const { genToken: _memoryOnlyToken, ...persistable } = authState;
+      atomicWriteFile(AUTH_PATH, JSON.stringify(persistable, null, 2));
+    }
     else fs.rmSync(AUTH_PATH, { force: true });
   } catch {}
 }
@@ -915,6 +1004,33 @@ const DEFAULT_CONFIG = {
   agentInstructionRev: AGENT_INSTRUCTION_REV,
   configRev: 0,
 };
+function projectedModelsFor(capability) {
+  const rows = Array.isArray(managedRuntimeProjection?.models) ? managedRuntimeProjection.models : [];
+  return rows.filter((item) => {
+    const kind = String(item?.kind || "").toLowerCase();
+    if (capability === "text") return !kind || kind === "default" || kind === "chat" || kind === "text" || kind === "text.generate";
+    if (capability === "image") return kind.includes("image");
+    if (capability === "video") return kind.includes("video");
+    return false;
+  });
+}
+function signedModelOrDefault(value, capability, fallback) {
+  const options = projectedModelsFor(capability);
+  if (!options.length) return String(value || fallback || "");
+  const requested = String(value || "").toLowerCase();
+  return (options.find((item) => String(item.model || "").toLowerCase() === requested)
+    || options.find((item) => item.isDefault)
+    || options[0]).model;
+}
+function reconcileSignedModelConfig(config) {
+  if (!Array.isArray(managedRuntimeProjection?.models) || !managedRuntimeProjection.models.length) return config;
+  return {
+    ...config,
+    model: signedModelOrDefault(config.model, "text", DEFAULT_CONFIG.model),
+    imageModel: signedModelOrDefault(config.imageModel, "image", DEFAULT_CONFIG.imageModel),
+    videoModel: signedModelOrDefault(config.videoModel, "video", DEFAULT_CONFIG.videoModel),
+  };
+}
 // ★配置版本号 configRev:每次 config:save 由服务端自增(读现存 rev + 1,不用 Date.now → 单调且可测)。
 //   引擎启动时记住 startedConfigRev;codex:start 复用判定要求 rev 一致,否则强制起新引擎。
 //   于是"改了配置(换大脑/图片模型、审批)但引擎还在跑旧配置"从架构上不可能发生 —— 下一条消息必生效。
@@ -925,6 +1041,11 @@ ipcMain.handle("config:load", () => {
   let saved = {};
   let configDirty = false;
   try { saved = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8")) || {}; } catch {}
+  // v1.0 不再允许 renderer 配置或读取模型长期 Key；升级时清除旧版本遗留明文。
+  if (Object.prototype.hasOwnProperty.call(saved, "apiKey")) {
+    delete saved.apiKey;
+    configDirty = true;
+  }
   // 0.6.4 及更早版本写死的图片 SKU 已从实时目录下线。升级后自动迁移到当前在册兜底,
   // 并提升 configRev,确保仍在运行的老线程不会继续拿旧 {{IMAGE_MODEL}} 指令。
   const migration = migrateLegacyImageConfig(saved);
@@ -945,19 +1066,21 @@ ipcMain.handle("config:load", () => {
   // configRev 是数值版本号(合法值含 0),不走"空值回填默认"那套字符串校验,原样取磁盘值。
   for (const k of Object.keys(DEFAULT_CONFIG)) { if (k === "configRev") continue; if (!merged[k] || !String(merged[k]).trim()) merged[k] = DEFAULT_CONFIG[k]; }
   merged.configRev = Number(saved && saved.configRev) || 0;
-  return merged;
+  return reconcileSignedModelConfig(merged);
 });
 ipcMain.handle("config:save", (_e, cfg) => {
   try {
     // ★版本号服务端自增:renderer 传什么都以服务端为准(读现存 configRev,没有则 0,保存 +1)。
-    const incoming = cfg || {};
-    const model = String(incoming.model || DEFAULT_CONFIG.model).trim();
+    const incoming = { ...(cfg || {}) };
+    delete incoming.apiKey;
+    const model = signedModelOrDefault(incoming.model, "text", DEFAULT_CONFIG.model).trim();
     if (!model) return false;
     const requestedImage = String(incoming.imageModel || DEFAULT_CONFIG.imageModel).trim();
     const next = {
       ...incoming,
       model,
-      imageModel: isStaleImageModel(requestedImage) ? DEFAULT_CONFIG.imageModel : requestedImage,
+      imageModel: signedModelOrDefault(isStaleImageModel(requestedImage) ? DEFAULT_CONFIG.imageModel : requestedImage, "image", DEFAULT_CONFIG.imageModel),
+      videoModel: signedModelOrDefault(incoming.videoModel, "video", DEFAULT_CONFIG.videoModel),
       wireApi: "responses", // Codex 0.141 自定义 provider 只支持 Responses wire
       reasoningEffort: normalizeReasoningEffort(incoming.reasoningEffort),
       modelVerbosity: normalizeModelVerbosity(incoming.modelVerbosity),
@@ -1144,6 +1267,7 @@ function resolveManagedRuntimeAccess(cfg = {}) {
     projection: managedRuntimeProjection,
     accountToken: authState && authState.genToken,
     environmentToken: process.env.RELAY_API_KEY,
+    allowDevelopmentFallback: !app.isPackaged && process.env.SHOTFUN_SKIP_LOGIN === "1",
   });
 }
 function batchEnvironment(root) {
@@ -1365,9 +1489,9 @@ const PRODUCT_IDENTITY = loadProductIdentity();
 licenseService = createLicenseService({
   statePath: licenseStorage.statePath,
   mirrorPaths: [licenseStorage.mirrorPath],
-  safeStorage,
   activityOrigin: PRODUCT_IDENTITY.activityOrigin,
   activityPublicKeyBase64: PRODUCT_IDENTITY.activityPublicKeyBase64,
+  productKey: PRODUCT_IDENTITY.productKey,
   projectKey: PRODUCT_IDENTITY.projectKey,
   appVersion: `${PRODUCT_IDENTITY.productKey}/${app.getVersion()}`,
   onChange: (state) => {
@@ -1377,10 +1501,7 @@ licenseService = createLicenseService({
 });
 const growthClient = createGrowthClient({ origin: PRODUCT_IDENTITY.growthOrigin });
 const entitlementCachePath = path.join(app.getPath("userData"), "entitlement", "client-config.json");
-managedCredentialStore = createManagedCredentialStore({
-  filePath: path.join(app.getPath("userData"), "managed-credentials", "omnihi-main.json"),
-  safeStorage,
-});
+managedCredentialStore = createManagedCredentialStore();
 async function syncManagedCredential({ ticket, bundle }) {
   const service = Array.isArray(bundle?.extensions)
     ? bundle.extensions.flatMap((entry) => Array.isArray(entry?.payload?.services) ? entry.payload.services : [])
@@ -1389,7 +1510,7 @@ async function syncManagedCredential({ ticket, bundle }) {
   if (!service) return { linked: false, availableUnits: null, referenceId: null, channelCenterVisible: false };
   const response = await growthClient.fetchManagedCredential({ ticket, serviceId: "omnihi-main" });
   if (response?.contractVersion !== "growth-managed-model-credential-v1" || response?.serviceId !== "omnihi-main" || response?.credential?.type !== "api_key" || !response?.credential?.token) {
-    throw new Error("Growth 返回的受管模型凭证无法验证");
+    throw new Error("自动配置返回的内容无法验证，请稍后刷新授权重试");
   }
   managedCredentialStore.save("omnihi-main", response.credential);
   const wallet = response && typeof response.wallet === "object" ? response.wallet : null;
@@ -1440,12 +1561,6 @@ ipcMain.handle("license:clear", async () => {
   managedCredentialStore.clear();
   managedRuntimeProjection = null;
   try { fs.rmSync(entitlementCachePath, { force: true }); } catch {}
-  return true;
-});
-ipcMain.handle("license:purchase", async () => {
-  const verifiedPurchase = managedRuntimeProjection?.links?.purchase;
-  const fallback = new URL(`/app/store/${encodeURIComponent(PRODUCT_IDENTITY.storeSlug)}`, PRODUCT_IDENTITY.growthOrigin).toString();
-  await shell.openExternal(verifiedPurchase || fallback);
   return true;
 });
 ipcMain.handle("entitlement:bootstrap", async (_e, input) => {
@@ -1806,7 +1921,18 @@ function relayModelsContext() {
   const access = resolveManagedRuntimeAccess(cfg);
   const base = String(access.baseUrl).replace(/\/v1\/?$/, "");
   const apiKey = access.apiKey;
-  return { cfg, base, apiKey, cacheKey: relayCatalogCacheKey(base, authState && authState.userId, apiKey) };
+  const signedModels = Array.isArray(managedRuntimeProjection?.models) ? managedRuntimeProjection.models : [];
+  const bundleVersion = Number(managedRuntimeProjection?.bundleVersion) || 0;
+  return {
+    cfg,
+    base,
+    apiKey,
+    // 只要本地存在 Growth 签名投影，就必须继续按托管客户端处理。
+    // 即使客户令牌暂时缺失，也不能降级为直接展示上游完整模型目录。
+    managed: access.managed === true || managedRuntimeProjection?.configured === true || signedModels.length > 0,
+    signedModels,
+    cacheKey: `${relayCatalogCacheKey(base, authState && authState.userId, apiKey)}|bundle:${bundleVersion}`,
+  };
 }
 function clearRelayModelCaches() {
   _relayModelsCaches.clear();
@@ -1834,13 +1960,18 @@ async function loadRelayModels(opts) {
   const cached = getRelayModelsCache(ctx.cacheKey);
   if (!force && cached && Date.now() - cached.at < RELAY_MODELS_CACHE_TTL) return cached.data;
   try {
+    if (ctx.managed && !ctx.signedModels.length) throw new Error("当前渠道尚未发布可用模型");
     const catalog = await fetchRelayModelCatalog({ base: ctx.base, apiKey: ctx.apiKey, timeoutMs: 10000 });
     const at = Date.now();
+    const visibleModels = ctx.managed
+      ? intersectSignedModelCatalog(ctx.signedModels, catalog.models)
+      : catalog.models;
     const data = {
       ok: true,
       at,
       ...catalog,
-      models: preserveModelHealth(catalog.models, cached && cached.data),
+      source: ctx.managed ? "signed-channel-intersection" : "development-provider-catalog",
+      models: preserveModelHealth(visibleModels, cached && cached.data),
     };
     if (data.models.length) setRelayModelsCache(ctx.cacheKey, data);
     return data;
@@ -2116,7 +2247,7 @@ ipcMain.handle("auth:logs", async (_e, opts) => {
           total: 0,
           items: [],
           aggregateOnly: true,
-          message: "模型用量由 Growth 统一聚合，请在 AI 额度中心查看实时余额与充值记录",
+          message: "请在 AI 额度中心查看实时余额与充值记录",
         };
       }
     }
@@ -2169,16 +2300,19 @@ ipcMain.handle("report:openFolder", () => {
   shell.openPath(dir); return true;
 });
 
-// ---- 内置更新：固定官网清单 → 下载进度 → SHA256 → 静默覆盖安装并重启 ----
-// 客户不再配置更新源。开发/预发布环境可用 XIAOFAN_UPDATE_FEED_URL 覆盖，但仍强制 HTTPS + 清单/安装包同源。
+// ---- 内置更新：媒措Moving GitHub Release 签名清单 → SHA256 → 平台安装包 ----
+// 生产默认源不可由 renderer 改写；本地预发布仅允许通过 MOVING_UPDATE_FEED_URL 指向同一 GitHub Release 仓库。
 let _updateManifest = null;
 let _downloadedUpdate = null;
 let _updateDownloadPromise = null;
 function currentAppVersion() {
-  return (readJsonSafe(APP_PATHS.packageJsonPath) || {}).version || "0.1.0";
+  return app.getVersion() || "1.0.0";
 }
 function currentUpdateFeed() {
-  return String(process.env.XIAOFAN_UPDATE_FEED_URL || DEFAULT_UPDATE_FEED_URL).trim();
+  return String(process.env.MOVING_UPDATE_FEED_URL || DEFAULT_UPDATE_FEED_URL).trim();
+}
+function updatePublicKeyPem() {
+  return fs.readFileSync(path.join(APP_PATHS.codeRoot, "build-assets", "update-public-key.pem"), "utf8");
 }
 function updateResult(manifest, extra = {}) {
   return {
@@ -2196,7 +2330,7 @@ function updateResult(manifest, extra = {}) {
 }
 ipcMain.handle("update:check", async () => {
   try {
-    _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion() });
+    _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion(), publicKeyPem: updatePublicKeyPem() });
     return updateResult(_updateManifest);
   } catch (e) { return { ok: false, configured: true, current: currentAppVersion(), message: e.message }; }
 });
@@ -2204,12 +2338,12 @@ ipcMain.handle("update:download", async () => {
   try {
     if (_updateDownloadPromise) return await _updateDownloadPromise;
     if (!_updateManifest || !_updateManifest.hasUpdate) {
-      _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion() });
+      _updateManifest = await fetchUpdateManifest({ feedUrl: currentUpdateFeed(), currentVersion: currentAppVersion(), publicKeyPem: updatePublicKeyPem() });
     }
     if (!_updateManifest.hasUpdate) return updateResult(_updateManifest);
     _updateDownloadPromise = downloadUpdateInstaller({
       manifest: _updateManifest,
-      tempRoot: path.join(app.getPath("temp"), "XiaofanDreamFactory", "updates"),
+      tempRoot: path.join(app.getPath("temp"), "MeicuoMoving", "updates"),
       onProgress: (progress) => broadcastAll("shotfun:update-progress", { phase: "downloading", version: _updateManifest.version, ...progress }),
     }).then((result) => {
       _downloadedUpdate = result;
@@ -2230,7 +2364,7 @@ ipcMain.handle("update:install", async () => {
     if (!_downloadedUpdate || !fs.existsSync(_downloadedUpdate.path)) return { ok: false, message: "更新包尚未下载完成" };
     const launched = launchUpdateInstaller(_downloadedUpdate.path, { silent: true });
     broadcastAll("shotfun:update-progress", { phase: "installing", version: _downloadedUpdate.version, percent: 100 });
-    setTimeout(() => app.quit(), 500);
+    if (launched.shouldQuit) setTimeout(() => app.quit(), 500);
     return launched;
   } catch (e) { return { ok: false, message: e.message }; }
 });
@@ -2361,7 +2495,7 @@ ipcMain.handle("codex:start", async (_e, cfg) => {
       managedRuntimeProjection = entitlement.bundle || null;
       access = resolveManagedRuntimeAccess(cfg || {});
     }
-    if (!access.apiKey) throw new Error("当前会员模型配置尚未就绪，请联网刷新授权；无需输入 API Key");
+    if (!access.apiKey) throw new Error("当前创作能力尚未准备好，请联网刷新授权后重试");
     const existing = sessions.get(convId);
     const curRev = currentConfigRev();
     // 同会话已有活引擎(比如另一个窗口开着同一会话)且配置版本一致 → 直接复用,不重启不丢上下文。
@@ -2470,6 +2604,7 @@ function createWindow() {
     // 默认给三栏留出可工作的宽度；用户缩到较窄时前端会自动隐藏右工作区，绝不挤坏输入框。
     width: 1280, height: 800, minWidth: 860, minHeight: 560,
     title: "媒措Moving",
+    icon: path.join(APP_PATHS.codeRoot, "build-assets", "icon.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -2517,6 +2652,24 @@ if (!app.requestSingleInstanceLock()) {
   // 重复启动=开新窗口(对齐 ShotFun 的"能同时开好几个",但同一实例共享后端,数据不打架)
   app.on("second-instance", () => { createWindow(); });
   app.whenReady().then(async () => {
+    if (process.platform === "darwin" && app.dock) {
+      try { app.dock.setIcon(path.join(APP_PATHS.codeRoot, "build-assets", "icon.png")); } catch {}
+    }
+    if (PACKAGE_SMOKE_MODE) {
+      const audit = auditApplicationPaths(APP_PATHS);
+      const report = {
+        marker: "MOVING_PACKAGE_SMOKE_V1",
+        ok: audit.ok,
+        version: app.getVersion(),
+        product: PRODUCT_IDENTITY.productKey,
+        platform: process.platform,
+        arch: process.arch,
+        checks: audit.checks.map((item) => ({ key: item.key, ok: item.ok })),
+      };
+      console.log(JSON.stringify(report));
+      app.exit(audit.ok && report.version === "1.0.0" ? 0 : 2);
+      return;
+    }
     // sfmedia://<projectId>/<工程相对路径> → 工程内媒体(缩略图/详情预览)。safeJoin 防穿越;只认图片/视频。
     protocol.handle("sfmedia", async (req) => {
       try {

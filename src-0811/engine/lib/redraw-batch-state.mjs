@@ -363,7 +363,7 @@ export async function createDiagnosticPackage(root, { appVersion = "", projectId
   const dir = join(root, "诊断包");
   await mkdir(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const out = join(dir, `小梵诊断-${stamp}.json`);
+  const out = join(dir, `媒措Moving诊断-${stamp}.json`);
   await atomicWriteJson(out, report);
   return { ok: true, path: out, rel: rel(root, out), report };
 }

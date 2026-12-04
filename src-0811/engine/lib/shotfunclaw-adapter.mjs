@@ -1,4 +1,4 @@
-// ShotFunClaw 作者能力意图 → 小梵 engine capability 的纯适配层。
+// ShotFunClaw 作者能力意图 → 媒措Moving engine capability 的纯适配层。
 // 本模块不发网络请求；只做边界校验、模型意图替换和 batch-run item 编译。
 
 const HIDDEN_BACKEND_TASK_CODES = new Set([
@@ -60,7 +60,7 @@ function assertProviderBoundary(item) {
   }
   const taskCode = text(item?.taskCode || args.taskCode);
   if (HIDDEN_BACKEND_TASK_CODES.has(taskCode)) {
-    throw new Error(`作者后端专有能力 ${taskCode} 不得直接提交；请改用 engine/identify-assets.mjs 的小梵等效实现`);
+    throw new Error(`作者后端专有能力 ${taskCode} 不得直接提交；请改用 engine/identify-assets.mjs 的媒措Moving等效实现`);
   }
 }
 

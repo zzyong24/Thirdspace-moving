@@ -54,3 +54,5 @@ Thumbs.db
 
 # src-0811/runtime = 本地 provision 的 mac 运行时二进制/符号链接, 不入 git
 src-0811/runtime/
+src-0811/.release-app/
+src-0811/release/

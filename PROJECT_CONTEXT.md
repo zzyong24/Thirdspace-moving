@@ -74,6 +74,24 @@ node orchestrator/process/reconcile.mjs
 - 客户端专项测试 10/10、当前工作树完整测试 31/31、Electron/engine 语法检查通过；真实 Electron 开窗稳定，证据见 `docs/build/evidence/x-09-entitlement-desktop-smoke.png`。
 - 跨系统任务仍未完成：必须取得 Activity v3 发布回执、Growth Moving 正式 profile/SKU/channel/bundle 注册和 staging 真写真读/负例回执后，才能把 `X-09-ENTITLEMENT` 标记完成。
 
+## X-10 v1.0 双端发布调研基线（2026-08-14）
+
+- ThirdSpace 知识库已形成 `03-知识/开发/20260814_CreatorOS桌面发布工程与Moving复刻基线.md`，逐项对照文字协议、系统安全存储、混淆/字节码、品牌图标、自有更新权威、签名公证和 GitHub 双端工作流。
+- 文字 400 的本地根因已定位：`managed-runtime-access.cjs` 已读取受管 `openai_chat`，随后却选择 Responses-only GPT 并硬写 `wireApi=responses`；`main.cjs` 的配置保存再次强制 Responses。修复必须以 Growth 签名 `apiFormat` 为权威，不再按模型名猜协议。
+- `src-0811/build-assets/icon.png/.ico` 已是确认的媒措Moving紫色 M 资产；Dock 出现 Electron 通用图标是因为没有正式 Electron Builder/bundle 配置，不需要重画品牌标识。
+- 当前更新权威仍为 `api.fanziai.com/xiaofan-updates/latest.json`，缓存和安装器命名也残留 Xiaofan；v1.0 改为本仓固定自有签名清单，远端不能任意改下载 origin。
+- 当前 `src-0811/package.json` 为 `0.8.11`、没有 lockfile/electron-builder/发行脚本；运行时目录仅是当前开发机绝对路径符号链接，不能进入安装包。
+- GitHub 仓 `zzyong24/Thirdspace-moving` 当前只有失败的模板 `verify` workflow，仓级 Actions secrets/variables 为空。双端构建和安装态 smoke 可在不签名边界下先跑通；Developer ID、公证和 Authenticode 只有在真实凭据配置后才能标为正式签名通过。
+
+### 当前实现回读
+
+- 当前 Codex 0.144.5 仅支持 Responses wire；Moving 已在 Electron 主进程实现随机鉴权的 loopback Responses→Chat 流式桥。真实 Growth 受管 `minimax-m3` 会话已取得 `turn/completed` 并回复“桥接成功”，截图中的 400 已消失。
+- 版本已统一为 `1.0.0`，PNG/ICNS/ICO、bundle identity、窗口和安装器均绑定媒措Moving；renderer 配置不再接受或回传明文 API Key，历史遗留值升级时清除。
+- 更新只信任本仓 GitHub Release 的 Ed25519 签名分平台清单，安装包另验平台、GitHub 仓库、大小和 SHA-256；旧 Xiaofan 更新权威已从发行代码移除。
+- 发布 staging 对 renderer 与 10 个关键模块做保守混淆，随后执行秘密扫描、ASAR、Embedded ASAR Integrity、OnlyLoadAppFromAsar 和 Electron Fuses；独立 Node runtime 使 `runAsNode` 可关闭。
+- 本机 61 项测试、发行 staging、秘密扫描全绿；macOS arm64 `.app` 和 DMG 挂载内 App 均真启动，8/8 runtime layout 通过。测试包为 ad-hoc 签名，不冒充 Developer ID/公证正式分发包。详细证据见 `docs/build/2026-08-14-X-10-moving-v1-dual-platform.md`。
+- GitHub 最终回读：head `55796f2` 的 `verify` run `31823556382` 与双端 `desktop-package` run `31823556410` 均 success；Windows 完成 NSIS 安装/启动/卸载，macOS 完成签名校验及 DMG 挂载内启动，两个 artifact 集合绑定同一 PR test merge SHA `103e18c`。正式 Developer ID/公证/Authenticode 仍未配置，当前交付为测试安装包。
+
 ## 变更纪律
 
 - 保留真实三栏和五类入口；视觉与商业绑定以 `UI_RULES.md` / `PAGE_SPEC.md` 为准。

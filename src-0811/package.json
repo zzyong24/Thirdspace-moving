@@ -2,9 +2,22 @@
   "name": "meicuo-moving",
   "productName": "媒措Moving",
   "private": true,
-  "version": "0.8.11",
+  "version": "1.0.0",
   "type": "module",
   "main": "electron/main.cjs",
+  "scripts": {
+    "test": "node --test ../test/*.test.mjs",
+    "brand:generate": "node scripts/generate-brand-assets.mjs",
+    "runtime:provision": "node scripts/provision-runtime.mjs",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "release:verify": "node scripts/secret-scan.mjs .release-app && node scripts/verify-release.mjs",
+    "ui:smoke:x17": "electron scripts/x17-ui-smoke.cjs",
+    "ui:smoke:model-catalog": "electron scripts/model-catalog-ui-smoke.cjs",
+    "package:mac": "npm run release:prepare && electron-builder --config electron-builder.yml --mac dmg --arm64",
+    "package:mac:test": "npm run release:prepare && electron-builder --config electron-builder.test.yml --mac dmg --arm64",
+    "package:mac:authenticated": "bash scripts/package-macos-authenticated.sh",
+    "package:win": "npm run release:prepare && electron-builder --config electron-builder.yml --win nsis --x64"
+  },
   "dependencies": {
     "@xyflow/react": "^12.11.2",
     "lucide-react": "^1.24.0",
@@ -12,5 +25,15 @@
     "react-dom": "^19.1.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@openai/codex": "0.144.5",
+    "electron": "43.1.1",
+    "electron-builder": "26.15.3",
+    "ffmpeg-static": "5.3.0",
+    "ffprobe-static": "3.1.0",
+    "javascript-obfuscator": "5.5.0",
+    "sharp": "0.34.3"
   }
 }

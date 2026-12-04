@@ -393,7 +393,7 @@ async function regenerateCharacterImage(ctx, payload) {
       "--artifact-type", "image",
       "--artifact-kind", "character",
     ], { cwd: ctx.projectRoot, env: process.env, encoding: "utf8", windowsHide: true });
-    if (result.status !== 0) throw new Error(`小梵图片生成失败: ${String(result.stderr || result.stdout || "unknown").slice(-500)}`);
+    if (result.status !== 0) throw new Error(`媒措Moving图片生成失败: ${String(result.stderr || result.stdout || "unknown").slice(-500)}`);
   }
   if (!generatedPath || !existsSync(generatedPath)) {
     throw new Error("Image regeneration completed but no local image file was downloaded.");

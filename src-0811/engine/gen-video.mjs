@@ -39,7 +39,7 @@ import { createHash } from "node:crypto";
 import { probe } from "./lib/ff.mjs"; // P1-03:下载后 ffprobe 校验真视频
 import { basename, dirname } from "node:path";
 import { updateGenerationTask, registerArtifact, readGenerationTasks } from "./lib/project-state.mjs"; // 可选工程态(仅 --state-dir + --unit-id 时写)
-import { assertVideoModelAccessible } from "./lib/model-access.mjs";
+import { assertPaidTaskQuote, assertVideoModelAccessible } from "./lib/model-access.mjs";
 import { applyRelayPricing, classifyVideoSubmitFailure, isBad, registryInfo, validateVideoRequest } from "./lib/task-registry.mjs";
 import { modelOverrideNotice, runtimeModelDecision } from "./lib/runtime-model-selection.mjs";
 import { uploadLocalAsset } from "./lib/upload.mjs";
@@ -106,9 +106,10 @@ const requestHash = createHash("sha1").update(JSON.stringify({
   image: imageArg, images: imagesArg, video: videoRefArg, videos: videosArg, audio: audioRefArg, audios: audiosArg,
 })).digest("hex").slice(0, 16);
 
-const base = (process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
-const key = process.env.FANZI_KEY || "";
-const omniHiMedia = isOmniHiMediaBase(base);
+const base = (process.env.SHOTFUN_VIDEO_BASE_URL || process.env.FANZI_BASE_URL || "").replace(/\/+$/, "");
+const key = process.env.SHOTFUN_VIDEO_KEY || process.env.FANZI_KEY || "";
+const videoApiFormat = process.env.SHOTFUN_VIDEO_API_FORMAT || "";
+const omniHiMedia = isOmniHiMediaBase(base, videoApiFormat);
 let submitRequestStarted = false;
 
 class VideoPreflightError extends Error {
@@ -358,7 +359,7 @@ async function submitTask() {
   }
   // 先用免费实时清单把中转站新增模型注册进动态能力表，再校验时长/参考素材。
   // 全程发生在上传素材和付费 POST 之前。
-  const live = await assertVideoModelAccessible({ base, key, model, timeoutMs: 10_000 });
+  const live = await assertVideoModelAccessible({ base, key, model, timeoutMs: 10_000, apiFormat: videoApiFormat });
   applyRelayPricing([...(live.pricing || []), ...(live.item ? [live.item] : [])]);
   const validation = validateVideoRequest(model, {
     seconds: secondsArg,
@@ -370,9 +371,44 @@ async function submitTask() {
   if (!validation.ok) {
     throw new VideoPreflightError(`模型「${model}」与当前任务不兼容：${validation.errors.join("；")}。请重新分段或换兼容模型；软件没有截短时长、删除参考素材或改写提示词`);
   }
-  const liveInfo = registryInfo(model);
-  const livePrice = liveInfo?.billing === "per_second" ? `¥${liveInfo.pricePerSecond}/秒` : liveInfo?.billing === "per_call" ? `¥${liveInfo.pricePerCall}/次` : "价格未知";
-  console.log(`[gen-video] 免费预检通过:账号可见 · 统一 /v1/videos 入口 · 动态能力匹配 · 实时价 ${livePrice}`);
+  if (omniHiMedia) {
+    const hasAnyReference = rawImageRefs.length > 0 || rawVideoRefs.length > 0 || rawAudioRefs.length > 0 || !!firstImageArg || !!lastImageArg;
+    const quoteBody = {
+      contractVersion: "growth-paid-task-quote-request-v1",
+      items: [{
+        clientItemId: `video-${createHash("sha256").update(JSON.stringify({ model, prompt, secondsArg, resolution, generateAudio, hasAnyReference })).digest("hex").slice(0, 24)}`,
+        capability: "video.generate",
+        model,
+        quantity: 1,
+        spec: {
+          mode: hasAnyReference ? "i2v" : "t2v",
+          duration: secondsArg,
+          resolution,
+          generateAudio: generateAudio !== false,
+        },
+      }],
+    };
+    let quote;
+    try {
+      quote = await assertPaidTaskQuote({ base, key, body: quoteBody, timeoutMs: 10_000 });
+    } catch (error) {
+      throw new VideoPreflightError(error.message, error.code || "PAID_TASK_QUOTE_UNAVAILABLE");
+    }
+    console.log(`[gen-video] 付费预检通过：本次预计 ¥${quote.totals.estimatedAmount}，当前 AI 额度足够`);
+  }
+  if (omniHiMedia) {
+    // 受管渠道的可信金额已由上面的 Growth 报价给出；不要再显示供应商清单中缺失的价格字段，
+    // 也不要向用户暴露内部路由术语。
+    console.log("[gen-video] 模型预检通过：当前视频规格可用");
+  } else {
+    const liveInfo = registryInfo(model);
+    const numericPrice = liveInfo?.billing === "per_second" ? Number(liveInfo.pricePerSecond)
+      : liveInfo?.billing === "per_call" ? Number(liveInfo.pricePerCall) : Number.NaN;
+    const livePrice = Number.isFinite(numericPrice)
+      ? (liveInfo.billing === "per_second" ? `¥${numericPrice}/秒` : `¥${numericPrice}/次`)
+      : "价格未知";
+    console.log(`[gen-video] 模型预检通过：当前视频规格可用 · ${livePrice}`);
+  }
   const dur = secondsArg;
 
   // 参考素材解析

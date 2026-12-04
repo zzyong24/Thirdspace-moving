@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 作者 identify-assets 的小梵运行入口：参数兼容后转交 engine/identify-assets.mjs。
+// 作者 identify-assets 的媒措Moving运行入口：参数兼容后转交 engine/identify-assets.mjs。
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

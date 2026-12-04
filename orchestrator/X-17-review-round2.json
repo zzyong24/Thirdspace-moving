@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "recheck",
+  "summary": "复审只检查新增的客户界面旅程合同：合同绑定 X-17、受影响的 Electron/renderer/验证脚本路径、两档真实桌面尺寸、六项规格验收与 loading/empty/error/back/refresh/repeat 状态，并启用可见文本内部编号门禁。它没有扩大产品或服务端范围，只把已确认的无钥匙串与客户语言结果转成可执行验收。原 round-1 安全边界保持不变，未发现新增阻断项。",
+  "findings": []
+}

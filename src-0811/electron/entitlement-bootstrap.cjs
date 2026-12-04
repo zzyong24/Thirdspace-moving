@@ -218,10 +218,12 @@ function projectBundle(bundle, identity) {
       : [];
   const models = modelRows.map((item) => ({
     id: String(item && item.id || ""),
+    name: String(item && item.name || item && item.model || ""),
     model: String(item && item.model || ""),
     kind: String(item && (item.kind || item.capability) || ""),
     connectionId: String(item && item.connectionId || ""),
     isDefault: !!(item && item.isDefault),
+    settings: isRecord(item && item.settings) ? { ...item.settings } : {},
   })).filter((item) => item.id && item.model);
   const connections = Array.isArray(payload.connections) ? payload.connections.map((item) => ({
     id: String(item && item.id || ""),
@@ -260,6 +262,38 @@ function projectWallet(wallet) {
   };
 }
 
+function validatePaidTaskQuote(value, requestedItems) {
+  const items = Array.isArray(value?.items) ? value.items : null;
+  const requested = Array.isArray(requestedItems) ? requestedItems : [];
+  const amount = /^\d+\.\d{8}$/;
+  const expiresAt = Date.parse(String(value?.expiresAt || ""));
+  if (
+    !isRecord(value) || value.contractVersion !== "growth-paid-task-quote-v1" ||
+    !/^PTQ-[A-Z0-9]{16,64}$/.test(String(value.quoteRef || "")) ||
+    !/^\d{4}-\d{2}-\d{2}\.\d+$/.test(String(value.pricingVersion || "")) ||
+    value.currency !== "CNY" || !items || items.length !== requested.length ||
+    !isRecord(value.totals) || !amount.test(String(value.totals.estimatedAmount || "")) ||
+    !Number.isSafeInteger(value.totals.requiredUnits) || value.totals.requiredUnits < 0 ||
+    !isRecord(value.wallet) || !Number.isSafeInteger(value.wallet.availableUnits) || value.wallet.availableUnits < 0 ||
+    typeof value.wallet.covers !== "boolean" || typeof value.allowed !== "boolean" ||
+    value.allowed !== value.wallet.covers ||
+    value.reason !== (value.allowed ? "READY" : "AI_CREDIT_INSUFFICIENT") ||
+    !Number.isFinite(expiresAt)
+  ) fail("CONFIG_INVALID", "付费预检响应无法验证", false);
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    if (
+      !isRecord(item) || item.clientItemId !== requested[index]?.clientItemId ||
+      !amount.test(String(item.unitPrice || "")) || item.unit !== "second" ||
+      !Number.isSafeInteger(item.billableQuantity) || item.billableQuantity < 1 ||
+      !Number.isSafeInteger(item.quantity) || item.quantity < 1 ||
+      !amount.test(String(item.estimatedAmount || "")) ||
+      !Number.isSafeInteger(item.requiredUnits) || item.requiredUnits < 0
+    ) fail("CONFIG_INVALID", "付费预检响应无法验证", false);
+  }
+  return value;
+}
+
 function createGrowthClient(options = {}) {
   const origin = String(options.origin || "").replace(/\/$/, "");
   const fetchImpl = options.fetchImpl || global.fetch;
@@ -270,7 +304,7 @@ function createGrowthClient(options = {}) {
   }
 
   async function get(route, ticket, query) {
-    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法访问 Growth");
+    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法同步会员与 AI 额度");
     const url = new URL(route, parsedOrigin);
     for (const [key, value] of Object.entries(query || {})) {
       if (Array.isArray(value)) for (const item of value) url.searchParams.append(key, String(item));
@@ -304,7 +338,7 @@ function createGrowthClient(options = {}) {
   }
 
   async function post(route, ticket, body, idempotencyKey) {
-    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法访问 Growth");
+    if (typeof fetchImpl !== "function") throw new Error("当前运行环境无法同步会员与 AI 额度");
     const url = new URL(route, parsedOrigin);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
@@ -338,6 +372,15 @@ function createGrowthClient(options = {}) {
           };
           fail(code || "ASR_LEASE_UNAVAILABLE", asrMessages[code] || "语音转文字授权暂时不可用", response.status >= 500);
         }
+        if (route === "/api/client-config/paid-task-quotes") {
+          const quoteMessages = {
+            AI_CREDIT_ACCOUNT_LINK_REQUIRED: "当前 AI 额度尚未准备好，请刷新授权后重试",
+            PAID_TASK_MODEL_NOT_ALLOWED: "当前视频模型暂未对本产品开放",
+            PAID_TASK_PRICE_UNAVAILABLE: "当前视频规格暂时无法取得可信报价",
+            MODEL_PROVIDER_RESPONSE_INVALID: "AI 额度状态暂时无法确认，请稍后重试",
+          };
+          fail(code || "PAID_TASK_QUOTE_UNAVAILABLE", quoteMessages[code] || "付费预检暂时不可用，请稍后重试", response.status >= 500);
+        }
         fail(code || "CONFIG_STALE", "额度中心暂时不可用，请稍后重试", response.status >= 500);
       }
       const cacheControl = String(response.headers.get("cache-control") || "");
@@ -365,6 +408,15 @@ function createGrowthClient(options = {}) {
         durationSeconds,
         byteLength,
       }, idempotencyKey);
+    },
+    async createPaidTaskQuote({ ticket, idempotencyKey, body }) {
+      const value = await post(
+        "/api/client-config/paid-task-quotes",
+        ticket,
+        body,
+        idempotencyKey,
+      );
+      return validatePaidTaskQuote(value, body?.items);
     },
   };
 }

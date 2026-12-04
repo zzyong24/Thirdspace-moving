@@ -161,7 +161,7 @@ async function main() {
   const authorManifestByUnit = new Map((authorPromptManifest.units || []).map((u) => [String(u.unitId || u.id || ""), u]));
   const model = runtimeSelectedModel("video", arg("model", ""), unitsDoc.videoModel || "SD2.0-720p-fast");
 
-  // 2/3) 作者新结构走原版渲染器与机械校验；旧项目继续走小梵兼容编译器。
+  // 2/3) 作者新结构走原版渲染器与机械校验；旧项目继续走媒措Moving兼容编译器。
   if (authorLayout) {
     const scripts = join(ENG, "..", "skills", "drama-redraw", "scripts");
     const authorChecks = [

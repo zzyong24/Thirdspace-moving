@@ -1,5 +1,12 @@
-const MODEL_ROUTE_MESSAGE = "当前文字模型与会话接口不兼容。请重试，软件会改用支持智能创作会话的模型；本次失败未生成内容。参考编号：MODEL_ROUTE_MISMATCH";
-const CREDIT_INSUFFICIENT_MESSAGE = "当前 AI 额度不足，模型没有开始生成，本次不会重复扣费。请先充值后重试。参考编号：AI_CREDIT_INSUFFICIENT";
+const crypto = require("node:crypto");
+const MODEL_ROUTE_MESSAGE = "当前文字模型与会话接口不兼容。请重试，软件会改用支持智能创作会话的模型；本次失败未生成内容。";
+const CREDIT_INSUFFICIENT_MESSAGE = "当前 AI 额度不足，模型没有开始生成，本次不会重复扣费。请先充值后重试。";
+const UPSTREAM_UNAVAILABLE_MESSAGE = "文字模型服务暂时无法完成请求，请稍后重试。本次失败未生成内容。";
+
+function createTextReferenceId(now = new Date()) {
+  const day = now.toISOString().slice(0, 10).replace(/-/g, "");
+  return `TXT-${day}-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+}
 
 function isRecord(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -15,21 +22,34 @@ function containsModelRouteMismatch(value) {
   return Object.values(value).some(containsModelRouteMismatch);
 }
 
-function presentCodexEvent(event) {
+function presentCodexEvent(event, options = {}) {
   if (!isRecord(event)) return event;
   const modelMismatch = containsModelRouteMismatch(event);
   const creditInsufficient = /(?:status\s*)?402\b|payment required|API\s*预算不足|额度不足|余额不足/i.test(JSON.stringify(event));
-  if (!modelMismatch && !creditInsufficient) return event;
-  const message = modelMismatch ? MODEL_ROUTE_MESSAGE : CREDIT_INSUFFICIENT_MESSAGE;
+  const upstreamUnavailable = /upstream_error|upstream_unavailable|unexpected status 400|服务暂时无法完成请求/i.test(JSON.stringify(event));
+  if (!modelMismatch && !creditInsufficient && !upstreamUnavailable) return event;
+  const baseMessage = modelMismatch
+    ? MODEL_ROUTE_MESSAGE
+    : (creditInsufficient ? CREDIT_INSUFFICIENT_MESSAGE : UPSTREAM_UNAVAILABLE_MESSAGE);
+  const referenceId = String(options.referenceId || createTextReferenceId());
+  const message = `${baseMessage}参考编号：${referenceId}`;
   const params = isRecord(event.params) ? { ...event.params } : {};
   params.error = {
-    code: modelMismatch ? "MODEL_ROUTE_MISMATCH" : "AI_CREDIT_INSUFFICIENT",
+    code: modelMismatch ? "MODEL_ROUTE_MISMATCH" : (creditInsufficient ? "AI_CREDIT_INSUFFICIENT" : "TEXT_UPSTREAM_UNAVAILABLE"),
     message,
-    retryable: true,
+    referenceId,
+    retryable: !creditInsufficient,
   };
   params.message = message;
   params.text = message;
   return { ...event, params };
 }
 
-module.exports = { CREDIT_INSUFFICIENT_MESSAGE, MODEL_ROUTE_MESSAGE, containsModelRouteMismatch, presentCodexEvent };
+module.exports = {
+  CREDIT_INSUFFICIENT_MESSAGE,
+  MODEL_ROUTE_MESSAGE,
+  UPSTREAM_UNAVAILABLE_MESSAGE,
+  containsModelRouteMismatch,
+  createTextReferenceId,
+  presentCodexEvent,
+};

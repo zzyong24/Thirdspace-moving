@@ -111,6 +111,59 @@ test("Growth ASR lease request uses the exact T-135 closed body and keeps the Ac
   assert.equal(requests[0].init.headers["Idempotency-Key"], "moving-asr-request-001");
 });
 
+test("Growth paid task quote keeps entitlement identity server-side and validates the closed response", async () => {
+  const requests = [];
+  const requestBody = {
+    contractVersion: "growth-paid-task-quote-request-v1",
+    items: [{
+      clientItemId: "shot-001",
+      capability: "video.generate",
+      model: "seedance/seedance-2.0-fast",
+      quantity: 1,
+      spec: { mode: "t2v", duration: 5, resolution: "480p", generateAudio: false },
+    }],
+  };
+  const client = createGrowthClient({
+    origin: "https://growth.aitongban.cloud",
+    fetchImpl: async (url, init) => {
+      requests.push({ url, init });
+      return new Response(JSON.stringify({
+        contractVersion: "growth-paid-task-quote-v1",
+        quoteRef: "PTQ-1234567890ABCDEF",
+        pricingVersion: "2026-08-16.1",
+        currency: "CNY",
+        items: [{
+          clientItemId: "shot-001",
+          unitPrice: "0.37200000",
+          unit: "second",
+          billableQuantity: 5,
+          quantity: 1,
+          estimatedAmount: "1.86000000",
+          requiredUnits: 93000,
+        }],
+        totals: { estimatedAmount: "1.86000000", requiredUnits: 93000 },
+        wallet: { availableUnits: 250000, covers: true },
+        allowed: true,
+        reason: "READY",
+        expiresAt: "2026-08-16T12:01:00.000Z",
+      }), { status: 200, headers: { "cache-control": "private, no-store", "content-type": "application/json" } });
+    },
+  });
+
+  const result = await client.createPaidTaskQuote({
+    ticket: "activity-v3-ticket",
+    idempotencyKey: "moving-paid-quote-001",
+    body: requestBody,
+  });
+
+  assert.equal(result.allowed, true);
+  assert.equal(requests[0].url, "https://growth.aitongban.cloud/api/client-config/paid-task-quotes");
+  assert.equal(requests[0].url.includes("activity-v3-ticket"), false);
+  assert.deepEqual(JSON.parse(requests[0].init.body), requestBody);
+  assert.equal(requests[0].init.headers.Authorization, "Bearer activity-v3-ticket");
+  assert.equal(requests[0].init.headers["Idempotency-Key"], "moving-paid-quote-001");
+});
+
 test("Growth ASR lease maps insufficient credit to a user-safe recharge message", async () => {
   const client = createGrowthClient({
     origin: "https://growth.aitongban.cloud",

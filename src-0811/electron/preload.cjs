@@ -102,13 +102,12 @@ contextBridge.exposeInMainWorld("shotfun", {
   listWorkflowProjectTypes: () => ipcRenderer.invoke("project_list_workflow_project_types"),
   runRedrawCanvasAction: (projectId, action, payload) => ipcRenderer.invoke("project_run_redraw_canvas_action", { projectId, action, payload }),
   runtimeDiagnostics: () => ipcRenderer.invoke("get_runtime_diagnostics"),
-  // 软件授权。renderer 只拿脱敏状态；完整卡密由主进程用 safeStorage 加密保存。
+  // 软件授权。renderer 只拿脱敏状态；完整激活码由主进程设备绑定加密保存。
   licenseStatus: (force) => ipcRenderer.invoke("license:status", !!force),
   activateLicense: (code) => ipcRenderer.invoke("license:activate", code),
   refreshLicense: () => ipcRenderer.invoke("license:refresh"),
   getLicenseDevice: () => ipcRenderer.invoke("license:device"),
   clearLicense: () => ipcRenderer.invoke("license:clear"),
-  openLicensePurchase: () => ipcRenderer.invoke("license:purchase"),
   entitlementBootstrap: (force) => ipcRenderer.invoke("entitlement:bootstrap", { force: !!force }),
   onLicenseChange: (cb) => {
     const h = (_e, v) => cb(v);

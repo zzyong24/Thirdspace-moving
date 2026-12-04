@@ -1,0 +1,6 @@
+{
+  "schema": "spec-review-round/v2",
+  "review_kind": "initial",
+  "summary": "按 Chat 工具消息顺序、call_id 完整性、custom tool 参数、多轮边界、错误脱敏、402 非重试与发布验收复核。规格直接针对安装态 5 个并行工具的可复现失败，只改变同一 assistant 回合的调用聚合，不改变模型、凭据、工具执行或付费边界；严格模拟上游和真实 Codex 两轮测试能够锁定本次漏测。未发现阻断实现的问题。",
+  "findings": []
+}

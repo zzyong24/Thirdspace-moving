@@ -1,4 +1,5 @@
-export function isOmniHiMediaBase(base) {
+export function isOmniHiMediaBase(base, apiFormat = "") {
+  if (String(apiFormat || "").trim().toLowerCase() === "omnihi_media") return true;
   try {
     const url = new URL(String(base || ""));
     return url.hostname.toLowerCase() === "api.omnihi.ai"

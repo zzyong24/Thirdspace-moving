@@ -224,7 +224,7 @@ async function vUnits(errors, warnings) {
     if (!Number.isFinite(sec)) errors.push(`unit ${uid}: durationSeconds/seconds 非数字`);
     else {
       sumSeconds += sec;
-      if (!Number.isInteger(sec)) errors.push(`unit ${uid}: seconds=${sec} 不是整数(当前小梵视频模型只吃整数秒,改成整数如 ${Math.round(sec)})`);
+      if (!Number.isInteger(sec)) errors.push(`unit ${uid}: seconds=${sec} 不是整数(当前媒措Moving视频模型只吃整数秒,改成整数如 ${Math.round(sec)})`);
       if (sec < UNIT_MIN) errors.push(`unit ${uid}: ${sec}s < ${UNIT_MIN}s(当前模型下限,并入相邻同参考类单元)`);
       if (sec > UNIT_MAX) errors.push(`unit ${uid}: ${sec}s > ${UNIT_MAX}s(超模型上限,拆开)`);
     }

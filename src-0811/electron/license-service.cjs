@@ -8,6 +8,7 @@ const {
   verifyActivityResponse,
   verifyActivitySignedJson,
 } = require("./entitlement-bootstrap.cjs");
+const { openSecret, sealSecret } = require("./local-secret-box.cjs");
 
 const DEFAULT_ACTIVITY_ORIGIN = "https://license.aitongban.cloud";
 const DEFAULT_PROJECT_KEY = "moving";
@@ -18,8 +19,9 @@ const DEFAULT_CLOCK_TOLERANCE_MS = 2 * 60 * 1000;
 function atomicWriteFile(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tmp, content);
+  fs.writeFileSync(tmp, content, { mode: 0o600 });
   fs.renameSync(tmp, filePath);
+  try { fs.chmodSync(filePath, 0o600); } catch {}
 }
 
 // Keep this byte-for-byte compatible with the old 梵子画布 client. Existing cards
@@ -65,6 +67,7 @@ function statusMessage(status) {
     offline_locked: "离线宽限已结束，请联网验证授权",
     clock_error: "检测到系统时间异常，请联网后重新验证",
     storage_error: "本机授权信息无法读取，请重新输入激活码",
+    migration_required: "软件授权需要重新确认，请重新输入激活码",
   })[status] || "授权不可用，请重新激活";
 }
 
@@ -91,7 +94,6 @@ function normalizeRemoteResult(body, httpStatus = 200) {
 function createLicenseService(options = {}) {
   const statePath = options.statePath;
   if (!statePath) throw new Error("license statePath is required");
-  const safeStorage = options.safeStorage;
   const fetchImpl = options.fetchImpl || global.fetch;
   const activityOrigin = String(options.activityOrigin || DEFAULT_ACTIVITY_ORIGIN).replace(/\/$/, "");
   const activityPublicKeyBase64 = String(options.activityPublicKeyBase64 || "");
@@ -102,12 +104,13 @@ function createLicenseService(options = {}) {
   const clockToleranceMs = Number(options.clockToleranceMs) || DEFAULT_CLOCK_TOLERANCE_MS;
   const requestTimeoutMs = Number(options.requestTimeoutMs) || 15000;
   const appVersion = String(options.appVersion || "unknown");
+  const productKey = String(options.productKey || "meicuo-moving");
   const projectKey = String(options.projectKey || options.product || DEFAULT_PROJECT_KEY);
   const mirrorPaths = Array.isArray(options.mirrorPaths)
     ? options.mirrorPaths.map((item) => path.resolve(String(item))).filter((item) => item !== path.resolve(statePath))
     : [];
   const onChange = typeof options.onChange === "function" ? options.onChange : () => {};
-  let deviceIdPromise = null;
+  let deviceContextPromise = null;
   let checkPromise = null;
   let timer = null;
 
@@ -124,13 +127,13 @@ function createLicenseService(options = {}) {
   }
 
   function saveState(state) {
-    const next = { ...state, schemaVersion: 1 };
+    const next = { ...state, schemaVersion: 2 };
     // Never persist the card in plaintext, including accidental legacy fields.
     delete next.code;
     const serialized = JSON.stringify(next, null, 2);
     try {
       const previous = JSON.parse(fs.readFileSync(statePath, "utf8"));
-      if (previous && typeof previous === "object" && previous.encryptedCode) {
+      if (previous && typeof previous === "object" && (previous.sealedCode || previous.encryptedCode)) {
         atomicWriteFile(`${statePath}.bak`, JSON.stringify(previous, null, 2));
       }
     } catch {}
@@ -141,30 +144,32 @@ function createLicenseService(options = {}) {
     return next;
   }
 
-  async function getDeviceId() {
-    if (!deviceIdPromise) {
-      deviceIdPromise = Promise.resolve().then(async () => {
+  async function getDeviceContext() {
+    if (!deviceContextPromise) {
+      deviceContextPromise = Promise.resolve().then(async () => {
         const raw = await getRawDeviceIdentity();
-        return stableDeviceIdFromRaw(raw);
+        return {
+          deviceMaterial: String(raw || ""),
+          deviceId: stableDeviceIdFromRaw(raw),
+          productKey,
+          projectKey,
+        };
       });
     }
-    return deviceIdPromise;
+    return deviceContextPromise;
   }
 
-  function encryptionReady() {
-    try { return !!safeStorage && safeStorage.isEncryptionAvailable(); } catch { return false; }
+  async function getDeviceId() {
+    return (await getDeviceContext()).deviceId;
   }
 
-  function encryptCode(code) {
-    if (!encryptionReady()) throw new Error("系统安全存储暂不可用，请重启软件后再试");
-    const encrypted = safeStorage.encryptString(String(code));
-    return Buffer.from(encrypted).toString("base64");
+  async function encryptCode(code) {
+    return sealSecret(String(code), await getDeviceContext());
   }
 
-  function decryptCode(state) {
-    if (!state || !state.encryptedCode) return "";
-    if (!encryptionReady()) throw new Error("系统安全存储暂不可用");
-    return safeStorage.decryptString(Buffer.from(String(state.encryptedCode), "base64"));
+  async function decryptCode(state) {
+    if (!state || !state.sealedCode) return "";
+    return openSecret(state.sealedCode, await getDeviceContext());
   }
 
   function estimatedServerNow(state, localNow) {
@@ -178,7 +183,7 @@ function createLicenseService(options = {}) {
     return {
       allowed: !!access.allowed,
       needActivate: !access.allowed,
-      status: String(access.status || state.status || (state.encryptedCode ? "invalid" : "none")),
+      status: String(access.status || state.status || (state.sealedCode ? "invalid" : (state.encryptedCode ? "migration_required" : "none"))),
       expireAt: Number(state.expireAt) || null,
       plan: state.plan ? String(state.plan) : "",
       channelRef: state.channelRef ? String(state.channelRef) : "",
@@ -187,7 +192,7 @@ function createLicenseService(options = {}) {
       lastVerifyAt: Number(state.lastVerifyAt) || null,
       offline: !!access.offline,
       offlineGraceUntil: Number(state.lastVerifyAt) ? Number(state.lastVerifyAt) + offlineGraceMs : null,
-      codePresent: !!state.encryptedCode,
+      codePresent: !!state.sealedCode,
       projectKey,
       note: access.note ? String(access.note) : "",
     };
@@ -252,7 +257,7 @@ function createLicenseService(options = {}) {
     const state = readState();
     const deviceId = await getDeviceId();
     let code;
-    try { code = decryptCode(state); }
+    try { code = await decryptCode(state); }
     catch { throw new Error("本机授权信息无法读取，请重新激活"); }
     if (!code) throw new Error("请先激活媒措Moving");
     const challenge = nonce();
@@ -281,14 +286,19 @@ function createLicenseService(options = {}) {
     const identityMismatch = state.projectKey !== projectKey;
     state.lastObservedAt = Math.max(Number(state.lastObservedAt) || 0, localNow);
 
-    if (!state.encryptedCode) {
+    if (!state.sealedCode) {
+      if (state.encryptedCode) {
+        state.status = "migration_required";
+        state = saveState(state);
+        return emit(state, { allowed: false, status: "migration_required", note: statusMessage("migration_required") });
+      }
       state.status = "none";
       state = saveState(state);
       return emit(state, { allowed: false, status: "none", note: statusMessage("none") });
     }
 
     let code = "";
-    try { code = decryptCode(state); }
+    try { code = await decryptCode(state); }
     catch {
       state.status = "storage_error";
       state = saveState(state);
@@ -369,8 +379,9 @@ function createLicenseService(options = {}) {
       const current = readState();
       const state = saveState({
         ...current,
-        encryptedCode: encryptCode(code),
-        encryption: "electron-safe-storage",
+        sealedCode: await encryptCode(code),
+        encryptedCode: undefined,
+        encryption: "device-bound-aes-256-gcm",
         projectKey,
         deviceId,
         status: "valid",

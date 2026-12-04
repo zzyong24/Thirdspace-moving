@@ -5,7 +5,7 @@ const CANONICAL_LICENSE_DIR = "XiaofanDreamFactory";
 const LICENSE_FILE = "license.json";
 const LEGACY_APP_DIRS = Object.freeze([
   "shotfun-rebuild",
-  "小梵梦工厂",
+  "\u5c0f\u68b5\u68a6\u5de5\u5382", // legacy migration key; never presented to customers
   "xiaofan-dream-factory",
   "fanzi-dreamfactory",
 ]);
@@ -22,8 +22,9 @@ function readJsonObject(filePath) {
 function atomicCopyJson(targetPath, value) {
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   const tempPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
-  fs.writeFileSync(tempPath, JSON.stringify(value, null, 2));
+  fs.writeFileSync(tempPath, JSON.stringify(value, null, 2), { mode: 0o600 });
   fs.renameSync(tempPath, targetPath);
+  try { fs.chmodSync(targetPath, 0o600); } catch {}
 }
 
 function uniquePaths(values) {
@@ -49,7 +50,7 @@ function prepareLicenseStorage({ appDataDir, currentUserDataDir }) {
   const canonicalState = readJsonObject(canonicalPath);
 
   // A valid canonical object is authoritative, including an intentionally cleared
-  // state without encryptedCode. Never resurrect a previously cleared card.
+  // state without sealedCode/legacy encryptedCode. Never resurrect a cleared card.
   if (canonicalState) {
     return { statePath: canonicalPath, mirrorPath: path.join(currentUserDataDir, LICENSE_FILE), migratedFrom: "" };
   }
@@ -67,7 +68,7 @@ function prepareLicenseStorage({ appDataDir, currentUserDataDir }) {
   ]);
   for (const candidatePath of candidates) {
     const state = readJsonObject(candidatePath);
-    if (!state || !state.encryptedCode) continue;
+    if (!state || (!state.sealedCode && !state.encryptedCode)) continue;
     atomicCopyJson(canonicalPath, state);
     return { statePath: canonicalPath, mirrorPath: path.join(currentUserDataDir, LICENSE_FILE), migratedFrom: candidatePath };
   }
